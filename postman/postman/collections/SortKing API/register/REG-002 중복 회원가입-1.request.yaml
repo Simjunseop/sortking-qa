@@ -1,0 +1,40 @@
+$kind: http-request
+name: REG-002 중복 회원가입
+description: ""
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"{{testUsername}}\",\r
+
+    \    \"password\": \"Test1234!\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("REG-002 중복 회원가입 거부 확인", function () {
+          pm.expect(pm.response.code).to.be.oneOf([409]);
+      });
+
+      pm.test("중복 아이디 오류 메시지 확인", function () {
+          pm.expect(pm.response.json().detail)
+              .to.eql("이미 존재하는 아이디입니다.");
+      });
+
+      pm.test("신규 사용자 번호 미발급 확인", function () {
+          pm.expect(pm.response.json())
+              .to.not.have.property("user_id");
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+settings: {}
+examples: .resources/REG-002 중복 회원가입-1.resources/examples
+order: 2000

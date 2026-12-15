@@ -1,0 +1,52 @@
+$kind: http-request
+name: REG-001 정상 회원가입
+description: ""
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"{{testUsername}}\",\r
+
+    \    \"password\": \"Test1234!\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("REG-001 회원가입 상태 코드 확인", function () {
+          pm.response.to.have.status(201);
+      });
+
+      pm.test("회원가입 성공 메시지 확인", function () {
+          pm.expect(pm.response.json().message).to.eql("회원가입 성공");
+      });
+
+      pm.test("요청 ID와 응답 ID 일치 확인", function () {
+          pm.expect(pm.response.json().username)
+              .to.eql(pm.collectionVariables.get("testUsername"));
+      });
+
+      pm.test("사용자 고유 번호 발급 확인", function () {
+          pm.expect(pm.response.json().user_id)
+              .to.be.a("number").and.above(0);
+      });
+
+      pm.test("비밀번호 응답 미노출 확인", function () {
+          pm.expect(pm.response.json()).to.not.have.property("password");
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: |-
+      const username = "qa_" + Date.now();
+
+      pm.collectionVariables.set("testUsername", username);
+      pm.variables.set("testUsername", username);
+    language: text/javascript
+settings: {}
+examples: .resources/REG-001 정상 회원가입-1.resources/examples
+order: 1000

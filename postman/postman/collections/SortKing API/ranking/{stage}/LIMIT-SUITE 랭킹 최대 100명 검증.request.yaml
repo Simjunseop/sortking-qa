@@ -1,0 +1,98 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+scripts:
+  - type: afterResponse
+    code: |
+      
+      const baseUrl = pm.collectionVariables.get("baseUrl");
+
+      const fixture = JSON.parse(
+          pm.collectionVariables.get("rankingLimitFixture")
+      );
+
+      pm.sendRequest({
+          url: baseUrl + "/ranking/" + fixture.stage,
+          method: "GET"
+      }, function (err, res) {
+
+          pm.test("LIMIT-001 랭킹 조회 성공", function () {
+              pm.expect(err).to.not.exist;
+              pm.expect(res.code).to.eql(200);
+          });
+
+          if (err || res.code !== 200) return;
+
+          const data = res.json();
+          const ranking = data.ranking;
+
+          pm.test("LIMIT-002 스테이지 일치 확인", function () {
+              pm.expect(data.stage).to.eql(fixture.stage);
+          });
+
+          pm.test("LIMIT-003 최대 100명 노출 확인", function () {
+              pm.expect(ranking).to.have.lengthOf(100);
+          });
+
+          pm.test("LIMIT-004 점수 내림차순 검증", function () {
+              for (let i = 1; i < ranking.length; i++) {
+                  pm.expect(ranking[i - 1].score)
+                      .to.be.at.least(ranking[i].score);
+              }
+          });
+
+          pm.test("LIMIT-005 순위 번호 1~100 검증", function () {
+              ranking.forEach((row, index) => {
+                  pm.expect(row.rank).to.eql(index + 1);
+              });
+          });
+
+          pm.test("LIMIT-006 최고 점수 사용자 1위 확인", function () {
+              pm.expect(ranking[0].username)
+                  .to.eql(fixture.prefix + "101");
+
+              pm.expect(ranking[0].score).to.eql(100101);
+          });
+
+          pm.test("LIMIT-007 100위 사용자 확인", function () {
+              pm.expect(ranking[99].username)
+                  .to.eql(fixture.prefix + "002");
+
+              pm.expect(ranking[99].score).to.eql(100002);
+          });
+
+          pm.test("LIMIT-008 101위 사용자 미노출 확인", function () {
+              const usernames = ranking.map(row => row.username);
+
+              pm.expect(usernames)
+                  .to.not.include(fixture.prefix + "001");
+          });
+
+          pm.test("LIMIT-009 중복 사용자 미노출 확인", function () {
+              const usernames = ranking.map(row => row.username);
+
+              pm.expect(new Set(usernames).size)
+                  .to.eql(ranking.length);
+          });
+
+          pm.test("LIMIT-010 상위 100명 데이터 정확성", function () {
+              const expected = Array.from(
+                  { length: 100 },
+                  (_, i) => fixture.prefix +
+                      String(101 - i).padStart(3, "0")
+              );
+
+              pm.expect(ranking.map(row => row.username))
+                  .to.eql(expected);
+          });
+      });
+    language: text/javascript
+settings: {}
+examples: .resources/LIMIT-SUITE 랭킹 최대 100명 검증.resources/examples
+order: 7000

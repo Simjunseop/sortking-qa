@@ -1,0 +1,60 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/records"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+        "stage": 1,
+        "score": 12345,
+        "moves": 25,
+        "elapsed": 42
+    }
+  $type: |-
+    {
+      "title": "RecordRequest",
+      "type": "object",
+      "properties": {
+        "stage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60,
+          "title": "Stage"
+        },
+        "score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "title": "Score"
+        },
+        "moves": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000,
+          "title": "Moves"
+        },
+        "elapsed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400,
+          "title": "Elapsed"
+        }
+      },
+      "required": [
+        "stage",
+        "score",
+        "moves",
+        "elapsed"
+      ]
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+settings: {}
+examples: ./.resources/Save Record.resources/examples
+order: 1000

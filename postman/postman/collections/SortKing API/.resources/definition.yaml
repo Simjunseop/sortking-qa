@@ -1,0 +1,18 @@
+$kind: collection
+description: ""
+variables:
+  - key: baseUrl
+    value: /
+    disabled: false
+  - key: testUsername
+    value: ""
+    disabled: false
+  - key: accessToken
+    secret: true
+    disabled: false
+  - key: expiryFixture
+    value: ""
+    disabled: false
+  - key: rankingLimitFixture
+    value: ""
+    disabled: false

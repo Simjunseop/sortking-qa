@@ -1,0 +1,43 @@
+$kind: http-request
+name: REG-005 ID 필수값 누락
+description: ""
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"password\": \"Test1234!\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 상태 코드 422 확인", function () {
+          pm.response.to.have.status(422);
+      });
+
+      pm.test("필수값 누락 오류 확인", function () {
+          pm.expect(pm.response.json().detail[0].type)
+              .to.eql("missing");
+      });
+
+      pm.test("ID 필드 누락 확인", function () {
+          pm.expect(pm.response.json().detail[0].loc)
+              .to.eql(["body", "username"]);
+      });
+
+      pm.test("신규 사용자 번호 미발급 확인", function () {
+          pm.expect(pm.response.json())
+              .to.not.have.property("user_id");
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+settings: {}
+examples: .resources/REG-005 ID 필수값 누락-1.resources/examples
+order: 5000

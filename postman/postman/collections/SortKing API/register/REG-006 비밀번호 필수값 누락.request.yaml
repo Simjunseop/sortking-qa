@@ -1,0 +1,42 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"qa_missing_pw\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 상태 코드 422 확인", function () {
+          pm.response.to.have.status(422);
+      });
+
+      pm.test("필수값 누락 오류 확인", function () {
+          pm.expect(pm.response.json().detail[0].type)
+              .to.eql("missing");
+      });
+
+      pm.test("비밀번호 필드 누락 확인", function () {
+          pm.expect(pm.response.json().detail[0].loc)
+              .to.eql(["body", "password"]);
+      });
+
+      pm.test("신규 사용자 번호 미발급 확인", function () {
+          pm.expect(pm.response.json())
+              .to.not.have.property("user_id");
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+settings: {}
+examples: .resources/REG-006 비밀번호 필수값 누락.resources/examples
+order: 6000

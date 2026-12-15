@@ -1,0 +1,120 @@
+$kind: http-request
+name: VAL-SUITE 입력값 유효성 통합 테스트
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+scripts:
+  - type: afterResponse
+    code: |
+      
+      const baseUrl = pm.collectionVariables.get("baseUrl");
+
+      const username = "Qa_9" + pm.variables
+          .replaceIn("{{$guid}}")
+          .replace(/-/g, "").slice(0, 12);
+
+      const password = "Test1234!";
+
+      const normal = { username, password };
+
+      const cases = [
+          ["ID 한글", "username", "테스트계정",
+              "string_pattern_mismatch"],
+
+          ["ID 공백만 입력", "username", "    ",
+              "string_pattern_mismatch"],
+
+          ["ID 중간 공백", "username", "test user",
+              "string_pattern_mismatch"],
+
+          ["ID 하이픈", "username", "test-user",
+              "string_pattern_mismatch"],
+
+          ["ID 마침표", "username", "test.user",
+              "string_pattern_mismatch"],
+
+          ["ID Null", "username", null,
+              "string_type"],
+
+          ["ID 숫자 타입", "username", 1234,
+              "string_type"],
+
+          ["ID 배열", "username", ["testuser"],
+              "string_type"],
+
+          ["비밀번호 Null", "password", null,
+              "string_type"],
+
+          ["비밀번호 숫자 타입", "password", 12345678,
+              "string_type"],
+
+          ["비밀번호 배열", "password", ["Test1234!"],
+              "string_type"],
+
+          ["정상 허용 문자 조합", "username", username,
+              null]
+      ];
+
+      function run(index) {
+          if (index >= cases.length) return;
+
+          const [name, field, value, errorType] = cases[index];
+
+          const body = { ...normal };
+          body[field] = value;
+
+          const expectedStatus = errorType ? 422 : 201;
+          const id = String(index + 1).padStart(3, "0");
+
+          pm.sendRequest({
+              url: baseUrl + "/register",
+              method: "POST",
+              header: {
+                  "Content-Type": "application/json"
+              },
+              body: {
+                  mode: "raw",
+                  raw: JSON.stringify(body)
+              }
+          }, function (err, res) {
+
+              pm.test(`VAL-${id} ${name}`, function () {
+                  pm.expect(err).to.not.exist;
+                  pm.expect(res.code).to.eql(expectedStatus);
+
+                  const data = res.json();
+
+                  if (errorType) {
+                      pm.expect(data.detail).to.be.an("array");
+
+                      const error = data.detail.find(
+                          item => item.loc.includes(field)
+                      );
+
+                      pm.expect(error).to.exist;
+                      pm.expect(error.type).to.eql(errorType);
+
+                      pm.expect(data)
+                          .to.not.have.property("user_id");
+
+                  } else {
+                      pm.expect(data.username).to.eql(username);
+                      pm.expect(data.message).to.eql("회원가입 성공");
+                      pm.expect(data.user_id).to.be.a("number");
+                  }
+              });
+
+              run(index + 1);
+          });
+      }
+
+      run(0);
+    language: text/javascript
+settings: {}
+examples: .resources/VAL-SUITE 입력값 유효성 통합 테스트-1.resources/examples
+order: 5000

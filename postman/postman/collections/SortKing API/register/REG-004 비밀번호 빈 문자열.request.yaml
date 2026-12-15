@@ -1,0 +1,49 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"qa_empty_pw\",\r
+
+    \    \"password\": \"\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 상태 코드 422 확인", function () {
+          pm.response.to.have.status(422);
+      });
+
+      pm.test("비밀번호 길이 부족 오류 확인", function () {
+          const error = pm.response.json().detail[0];
+          pm.expect(error.type).to.eql("string_too_short");
+      });
+
+      pm.test("오류 발생 필드 확인", function () {
+          pm.expect(pm.response.json().detail[0].loc)
+              .to.eql(["body", "password"]);
+      });
+
+      pm.test("최소 비밀번호 길이 8자 확인", function () {
+          pm.expect(pm.response.json().detail[0].ctx.min_length)
+              .to.eql(8);
+      });
+
+      pm.test("신규 사용자 번호 미발급 확인", function () {
+          pm.expect(pm.response.json())
+              .to.not.have.property("user_id");
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+settings: {}
+examples: .resources/REG-004 비밀번호 빈 문자열.resources/examples
+order: 4000

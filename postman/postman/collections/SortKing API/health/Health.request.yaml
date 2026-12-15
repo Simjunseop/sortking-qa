@@ -1,0 +1,32 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+scripts:
+  - type: afterResponse
+    code: |
+      
+      pm.test("HTTP 상태 코드 200 확인", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("서버 상태 ok 확인", function () {
+          const jsonData = pm.response.json();
+          pm.expect(jsonData.status).to.eql("ok");
+      });
+
+      pm.test("응답 시간 1000ms 미만 확인", function () {
+          pm.expect(pm.response.responseTime).to.be.below(1000);
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+settings: {}
+examples: ./.resources/Health.resources/examples
+order: 1000

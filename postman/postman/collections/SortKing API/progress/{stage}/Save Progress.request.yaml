@@ -1,0 +1,35 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/progress/:stage"
+method: PUT
+headers:
+  Accept: application/json
+pathVariables:
+  - key: stage
+    value: "1"
+    description: ""
+    $type: |-
+      {
+        "type": "object",
+        "properties": {
+          "value": {
+            "title": "Stage",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 60
+          }
+        },
+        "required": [
+          "value"
+        ]
+      }
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+settings: {}
+examples: ./.resources/Save Progress.resources/examples
+order: 1000

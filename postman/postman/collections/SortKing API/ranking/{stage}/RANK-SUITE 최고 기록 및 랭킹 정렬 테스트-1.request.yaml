@@ -1,0 +1,280 @@
+$kind: http-request
+name: RANK-SUITE 최고 기록 및 랭킹 정렬 테스트
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+scripts:
+  - type: afterResponse
+    code: |
+      
+      const baseUrl = pm.collectionVariables.get("baseUrl");
+      const stage = 42;
+      const password = "Test1234!";
+
+      const prefix = "rank_" + pm.variables
+          .replaceIn("{{$guid}}")
+          .replace(/-/g, "").slice(0, 14);
+
+      const users = {};
+      const jobs = [];
+
+      // 테스트 작업 등록 함수
+      function add(name, method, path, body, user,
+                   status, check, setup = false) {
+          jobs.push({
+              name, method, path, body,
+              user, status, check, setup
+          });
+      }
+
+      // 랭킹 테스트 공간 확인
+      add("SETUP 랭킹 테스트 공간 확인",
+          "GET", `/ranking/${stage}`, null, null, [200],
+          data => {
+              pm.expect(data.ranking.length).to.be.at.most(95);
+          }, true
+      );
+
+      // 테스트 계정 5개 자동 생성 및 로그인
+      ["A", "B", "C", "D", "E"].forEach(key => {
+
+          users[key] = {
+              username: prefix + key,
+              token: ""
+          };
+
+          add(`SETUP 계정 ${key} 생성`,
+              "POST", "/register",
+              {
+                  username: users[key].username,
+                  password: password
+              },
+              null, [201], data => {
+                  pm.expect(data.username)
+                      .to.eql(users[key].username);
+
+                  pm.expect(data.user_id).to.be.a("number");
+                  users[key].id = data.user_id;
+              }, true
+          );
+
+          add(`SETUP 계정 ${key} 로그인`,
+              "POST", "/login",
+              {
+                  username: users[key].username,
+                  password: password
+              },
+              null, [200], data => {
+                  pm.expect(data.access_token)
+                      .to.be.a("string").and.not.be.empty;
+
+                  users[key].token = data.access_token;
+              }, true
+          );
+      });
+
+      // 기록 데이터 생성 함수
+      function record(score, elapsed, moves) {
+          return { stage, score, elapsed, moves };
+      }
+
+      // 최고 기록 갱신 테스트 데이터
+      const updates = [
+          {
+              name: "최초 기록 저장",
+              input: record(800000, 40, 30),
+              updated: true,
+              expected: record(800000, 40, 30)
+          },
+          {
+              name: "낮은 점수 갱신 거부",
+              input: record(799999, 1, 1),
+              updated: false,
+              expected: record(800000, 40, 30)
+          },
+          {
+              name: "높은 점수 갱신",
+              input: record(900000, 50, 50),
+              updated: true,
+              expected: record(900000, 50, 50)
+          },
+          {
+              name: "동일 점수 느린 시간 거부",
+              input: record(900000, 51, 1),
+              updated: false,
+              expected: record(900000, 50, 50)
+          },
+          {
+              name: "동일 점수 빠른 시간 갱신",
+              input: record(900000, 20, 60),
+              updated: true,
+              expected: record(900000, 20, 60)
+          },
+          {
+              name: "동일 시간 많은 이동 횟수 거부",
+              input: record(900000, 20, 61),
+              updated: false,
+              expected: record(900000, 20, 60)
+          },
+          {
+              name: "동일 시간 적은 이동 횟수 갱신",
+              input: record(900000, 20, 10),
+              updated: true,
+              expected: record(900000, 20, 10)
+          },
+          {
+              name: "완전히 동일한 기록 갱신 거부",
+              input: record(900000, 20, 10),
+              updated: false,
+              expected: record(900000, 20, 10)
+          }
+      ];
+
+      // 최고 기록 갱신 및 저장 데이터 검증
+      updates.forEach((tc, index) => {
+
+          const id = String(index + 1).padStart(3, "0");
+
+          add(`UPD-${id} ${tc.name}`,
+              "POST", "/records", tc.input,
+              "A", [200, 201], data => {
+                  pm.expect(data.stage).to.eql(stage);
+                  pm.expect(data.record_updated)
+                      .to.eql(tc.updated);
+              }
+          );
+
+          add(`UPD-${id} 랭킹 데이터 정합성`,
+              "GET", `/ranking/${stage}`, null,
+              null, [200], data => {
+
+                  const rows = data.ranking.filter(
+                      r => r.username === users.A.username
+                  );
+
+                  pm.expect(rows).to.have.lengthOf(1);
+
+                  pm.expect(rows[0].score)
+                      .to.eql(tc.expected.score);
+
+                  pm.expect(rows[0].elapsed)
+                      .to.eql(tc.expected.elapsed);
+
+                  pm.expect(rows[0].moves)
+                      .to.eql(tc.expected.moves);
+              }
+          );
+      });
+
+      // 랭킹 정렬 검증용 추가 계정 기록
+      const peers = [
+          { key: "B", data: record(900001, 99, 99) },
+          { key: "C", data: record(900000, 21, 1) },
+          { key: "D", data: record(900000, 20, 11) },
+          { key: "E", data: record(900000, 20, 10) }
+      ];
+
+      peers.forEach(tc => {
+          add(`RANK 계정 ${tc.key} 기록 저장`,
+              "POST", "/records", tc.data,
+              tc.key, [200, 201], data => {
+                  pm.expect(data.stage).to.eql(stage);
+                  pm.expect(data.record_updated).to.eql(true);
+              }
+          );
+      });
+
+      // 최종 랭킹 정렬 검증
+      add("RANK 정렬 우선순위 및 순위 번호 검증",
+          "GET", `/ranking/${stage}`, null,
+          null, [200], data => {
+
+              const expected = ["B", "A", "E", "D", "C"]
+                  .map(key => users[key].username);
+
+              const actual = data.ranking
+                  .filter(r => expected.includes(r.username))
+                  .map(r => r.username);
+
+              pm.expect(users.A.id).to.be.below(users.E.id);
+              pm.expect(actual).to.eql(expected);
+
+              // 전체 랭킹 순위 번호 연속성 확인
+              data.ranking.forEach((row, index) => {
+                  pm.expect(row.rank).to.eql(index + 1);
+              });
+
+              pm.expect(data.ranking.length)
+                  .to.be.at.most(100);
+          }
+      );
+
+      // 기록 저장과 진행도 API 연계 검증
+      add("RANK 기록 저장 후 진행도 자동 반영",
+          "GET", "/progress", null,
+          "A", [200], data => {
+
+              pm.expect(data.user_id).to.eql(users.A.id);
+              pm.expect(data.cleared_stages).to.eql([stage]);
+              pm.expect(data.total_cleared).to.eql(1);
+          }
+      );
+
+      // 전체 테스트 순차 실행
+      function run(index) {
+          if (index >= jobs.length) return;
+
+          const tc = jobs[index];
+
+          const headers = {
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+          };
+
+          if (tc.user) {
+              headers.Authorization =
+                  "Bearer " + users[tc.user].token;
+          }
+
+          const options = {
+              url: baseUrl + tc.path,
+              method: tc.method,
+              header: headers
+          };
+
+          if (tc.body !== null) {
+              options.body = {
+                  mode: "raw",
+                  raw: JSON.stringify(tc.body)
+              };
+          }
+
+          pm.sendRequest(options, function (err, res) {
+
+              let passed = false;
+
+              pm.test(tc.name, function () {
+                  pm.expect(err).to.not.exist;
+                  pm.expect(res.code).to.be.oneOf(tc.status);
+
+                  tc.check(res.json());
+                  passed = true;
+              });
+
+              // 테스트 사전 조건 실패 시 실행 중단
+              if (tc.setup && !passed) return;
+
+              run(index + 1);
+          });
+      }
+
+      run(0);
+    language: text/javascript
+settings: {}
+examples: .resources/RANK-SUITE 최고 기록 및 랭킹 정렬 테스트-1.resources/examples
+order: 3000

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+*.pyc
+
+# Build and backup
+dist/
+build/
+backup/
+*_backup*.html
+*.exe
+
+# Database
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+sortking-backend/file/
+
+# Credentials and local settings
+.env
+.env.*
+.postman/
+*.pem
+*.key
+.vscode/
+
+# Raw test outputs
+test_results/
+*.log

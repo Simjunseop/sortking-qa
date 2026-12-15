@@ -1,0 +1,46 @@
+$kind: http-request
+name: AUTH-001 정상 토큰 사용자 조회
+description: ""
+url: "{{baseUrl}}/me"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const data = pm.response.json();
+
+      pm.test("HTTP 상태 코드 200 확인", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("로그인한 사용자 ID 일치 확인", function () {
+          pm.expect(data.username)
+              .to.eql(pm.collectionVariables.get("testUsername"));
+      });
+
+      pm.test("사용자 고유 번호 확인", function () {
+          pm.expect(data.user_id)
+              .to.be.a("number").and.above(0);
+      });
+
+      pm.test("계정 생성 일시 확인", function () {
+          pm.expect(data.created_at).to.be.a("string");
+          pm.expect(data.created_at).to.not.be.empty;
+      });
+
+      pm.test("비밀번호 정보 미노출 확인", function () {
+          pm.expect(data).to.not.have.property("password");
+          pm.expect(data).to.not.have.property("password_hash");
+      });
+    language: text/javascript
+settings: {}
+examples: .resources/AUTH-001 정상 토큰 사용자 조회-1.resources/examples
+order: 1549

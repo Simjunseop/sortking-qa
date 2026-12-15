@@ -1,0 +1,127 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |
+      
+      const baseUrl = pm.collectionVariables.get("baseUrl");
+      const token = pm.collectionVariables.get("accessToken");
+
+      if (!token) {
+          throw new Error("LOGIN-001을 먼저 실행하세요.");
+      }
+
+      let expectedStages = [];
+
+      const cases = [
+          { name: "PRG-001 기존 진행도 조회", method: "GET",
+            path: "/progress", status: 200, mode: "baseline" },
+
+          { name: "PRG-002 스테이지 1 저장", method: "PUT",
+            path: "/progress/1", status: 200, stage: 1 },
+
+          { name: "PRG-003 동일 스테이지 중복 저장", method: "PUT",
+            path: "/progress/1", status: 200, stage: 1 },
+
+          { name: "PRG-004 중복 저장 후 데이터 검증", method: "GET",
+            path: "/progress", status: 200, mode: "verify" },
+
+          { name: "PRG-005 최대 스테이지 저장", method: "PUT",
+            path: "/progress/60", status: 200, stage: 60 },
+
+          { name: "PRG-006 최대 스테이지 저장 결과 검증", method: "GET",
+            path: "/progress", status: 200, mode: "verify" },
+
+          { name: "PRG-007 스테이지 0 거부", method: "PUT",
+            path: "/progress/0", status: [400, 422] },
+
+          { name: "PRG-008 스테이지 61 거부", method: "PUT",
+            path: "/progress/61", status: [400, 422] },
+
+          { name: "PRG-009 음수 스테이지 거부", method: "PUT",
+            path: "/progress/-1", status: [400, 422] },
+
+          { name: "PRG-010 문자열 스테이지 거부", method: "PUT",
+            path: "/progress/abc", status: 422 },
+
+          { name: "PRG-011 인증 없는 저장 거부", method: "PUT",
+            path: "/progress/2", status: 401, noAuth: true },
+
+          { name: "PRG-012 예외 요청 후 데이터 정합성", method: "GET",
+            path: "/progress", status: 200, mode: "verify" }
+      ];
+
+      function runCase(index) {
+          if (index >= cases.length) return;
+
+          const tc = cases[index];
+          const headers = { "Accept": "application/json" };
+
+          if (!tc.noAuth) {
+              headers.Authorization = "Bearer " + token;
+          }
+
+          pm.sendRequest({
+              url: baseUrl + tc.path,
+              method: tc.method,
+              header: headers
+          }, function (err, res) {
+
+              pm.test(tc.name, function () {
+                  pm.expect(err).to.not.exist;
+
+                  const statuses = Array.isArray(tc.status)
+                      ? tc.status : [tc.status];
+
+                  pm.expect(res.code).to.be.oneOf(statuses);
+
+                  const data = res.json();
+
+                  if (tc.mode === "baseline") {
+                      pm.expect(data.cleared_stages).to.be.an("array");
+                      pm.expect(data.total_cleared)
+                          .to.eql(data.cleared_stages.length);
+
+                      expectedStages = [...data.cleared_stages];
+
+                  } else if (tc.stage !== undefined) {
+                      pm.expect(data.stage).to.eql(tc.stage);
+                      pm.expect(data.cleared).to.eql(true);
+
+                      if (!expectedStages.includes(tc.stage)) {
+                          expectedStages.push(tc.stage);
+                      }
+
+                  } else if (tc.mode === "verify") {
+                      pm.expect(data.cleared_stages)
+                          .to.have.members(expectedStages);
+
+                      pm.expect(data.total_cleared)
+                          .to.eql(expectedStages.length);
+
+                      pm.expect(data.cleared_stages.length)
+                          .to.eql(expectedStages.length);
+
+                  } else {
+                      pm.expect(data).to.have.property("detail");
+                  }
+              });
+
+              runCase(index + 1);
+          });
+      }
+
+      runCase(0);
+    language: text/javascript
+settings: {}
+examples: .resources/PRG-SUITE.resources/examples
+order: 3000

@@ -1,0 +1,78 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/login"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+        "username": "{{testUsername}}",
+        "password": "Test1234!"
+    }
+  $type: |-
+    {
+      "title": "RegisterRequest",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_]+$",
+          "title": "Username"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 64,
+          "title": "Password"
+        }
+      },
+      "required": [
+        "username",
+        "password"
+      ]
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const data = pm.response.json();
+
+      pm.test("LOGIN-001 정상 로그인 상태 코드 확인", function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test("로그인 성공 메시지 확인", function () {
+          pm.expect(data.message).to.eql("로그인 성공");
+      });
+
+      pm.test("JWT 토큰 발급 확인", function () {
+          pm.expect(data.access_token).to.be.a("string");
+          pm.expect(data.access_token.split(".")).to.have.lengthOf(3);
+      });
+
+      pm.test("토큰 타입 bearer 확인", function () {
+          pm.expect(data.token_type).to.eql("bearer");
+      });
+
+      // 기존 인증 토큰 제거 후 정상 로그인 토큰 저장
+      pm.collectionVariables.unset("accessToken");
+
+      if (pm.response.code === 200 && data.access_token) {
+          pm.collectionVariables.set("accessToken", data.access_token);
+          pm.variables.set("accessToken", data.access_token);
+      }
+    language: text/javascript
+  - type: beforeRequest
+    code: |-
+      pm.variables.set(
+          "testUsername",
+          pm.collectionVariables.get("testUsername")
+      );
+    language: text/javascript
+settings: {}
+examples: .resources/Login-001 정상 로그인.resources/examples
+order: 1000

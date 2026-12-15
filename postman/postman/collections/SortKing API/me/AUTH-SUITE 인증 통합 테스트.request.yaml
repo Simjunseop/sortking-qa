@@ -1,0 +1,105 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      const token = pm.variables.get("accessToken");
+      const baseUrl = pm.collectionVariables.get("baseUrl");
+
+      if (!token || token.split(".").length !== 3) {
+          throw new Error("LOGIN-001을 먼저 실행하세요.");
+      }
+
+      const parts = token.split(".");
+      parts[2] = (parts[2][0] === "A" ? "B" : "A")
+          + parts[2].slice(1);
+
+      const cases = [
+          { name: "AUTH-001 정상 토큰", token: token, status: 200 },
+          { name: "AUTH-002 토큰 누락", token: null, status: 401 },
+          { name: "AUTH-003 잘못된 토큰", token: "invalid_token", status: 401 },
+          { name: "AUTH-004 서명 변조", token: parts.join("."), status: 401 }
+      ];
+
+      cases.forEach(tc => {
+          const headers = {
+              "Accept": "application/json"
+          };
+
+          if (tc.token !== null) {
+              headers["Authorization"] = "Bearer " + tc.token;
+          }
+
+          pm.sendRequest({
+              url: baseUrl + "/me",
+              method: "GET",
+              header: headers
+          }, function (err, res) {
+
+              pm.test(tc.name + " - 상태 코드 검증", function () {
+                  pm.expect(err).to.not.exist;
+                  pm.expect(res.code).to.eql(tc.status);
+              });
+
+              pm.test(tc.name + " - 응답 데이터 검증", function () {
+                  pm.expect(err).to.not.exist;
+                  const data = res.json();
+
+                  if (tc.status === 200) {
+                      pm.expect(data.username)
+                          .to.eql(pm.variables.get("testUsername"));
+                  } else {
+                      pm.expect(data).to.have.property("detail");
+                      pm.expect(data).to.not.have.property("user_id");
+                      pm.expect(data).to.not.have.property("username");
+                  }
+              });
+          });
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: |-
+      const token = pm.collectionVariables.get("accessToken");
+
+      if (!token || token.split(".").length !== 3) {
+          throw new Error("LOGIN-001을 먼저 실행하세요.");
+      }
+
+      const parts = token.split(".");
+
+      // 정상 토큰의 서명 일부 변조
+      parts[2] = (parts[2][0] === "A" ? "B" : "A")
+          + parts[2].slice(1);
+
+      const cases = [
+          { name: "AUTH-001 정상 토큰", token: token, valid: true },
+          { name: "AUTH-002 토큰 누락", token: null, valid: false },
+          { name: "AUTH-003 잘못된 토큰", token: "invalid_token", valid: false },
+          { name: "AUTH-004 서명 변조", token: parts.join("."), valid: false }
+      ];
+
+      const tc = cases[pm.info.iteration];
+
+      pm.variables.set("authCase", JSON.stringify(tc));
+
+      pm.request.headers.remove("Authorization");
+
+      if (tc.token) {
+          pm.request.headers.upsert({
+              key: "Authorization",
+              value: "Bearer " + tc.token
+          });
+      }
+    language: text/javascript
+settings: {}
+examples: .resources/AUTH-SUITE 인증 통합 테스트.resources/examples
+order: 2000

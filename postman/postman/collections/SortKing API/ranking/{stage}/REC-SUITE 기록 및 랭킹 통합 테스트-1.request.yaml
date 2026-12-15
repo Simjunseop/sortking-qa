@@ -1,0 +1,260 @@
+$kind: http-request
+name: REC-SUITE 기록 및 랭킹 통합 테스트
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+scripts:
+  - type: afterResponse
+    code: |
+      
+      const baseUrl = pm.collectionVariables.get("baseUrl");
+
+      const username = "rec_" + pm.variables
+          .replaceIn("{{$guid}}")
+          .replace(/-/g, "").slice(0, 16);
+
+      const password = "Test1234!";
+      let token = "";
+
+      const normal = {
+          stage: 37,
+          score: 876543,
+          moves: 25,
+          elapsed: 42
+      };
+
+      const cases = [];
+
+      // 공통 API 요청 함수
+      function request(method, path, body, auth, callback) {
+          const headers = {
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+          };
+
+          if (auth) {
+              headers.Authorization = "Bearer " + token;
+          }
+
+          const options = {
+              url: baseUrl + path,
+              method: method,
+              header: headers
+          };
+
+          if (body !== null) {
+              options.body = {
+                  mode: "raw",
+                  raw: JSON.stringify(body)
+              };
+          }
+
+          pm.sendRequest(options, callback);
+      }
+
+      // 정상 기록 저장
+      cases.push({
+          name: "REC-001 정상 기록 저장",
+          method: "POST",
+          path: "/records",
+          body: normal,
+          status: [200, 201],
+          check: function (data) {
+              pm.expect(data.stage).to.eql(37);
+              pm.expect(data.record_updated).to.eql(true);
+          }
+      });
+
+      // 랭킹 데이터 정합성 검증
+      function checkRanking(data) {
+          pm.expect(data.stage).to.eql(37);
+
+          const record = data.ranking.find(
+              item => item.username === username
+          );
+
+          pm.expect(record).to.exist;
+          pm.expect(record.score).to.eql(normal.score);
+          pm.expect(record.moves).to.eql(normal.moves);
+          pm.expect(record.elapsed).to.eql(normal.elapsed);
+      }
+
+      cases.push({
+          name: "REC-002 저장 기록과 랭킹 일치",
+          method: "GET",
+          path: "/ranking/37",
+          status: [200],
+          check: checkRanking
+      });
+
+      // 스테이지별 데이터 분리
+      cases.push({
+          name: "REC-003 다른 스테이지 랭킹 분리",
+          method: "GET",
+          path: "/ranking/38",
+          status: [200],
+          check: function (data) {
+              pm.expect(data.stage).to.eql(38);
+              pm.expect(data.ranking.some(
+                  item => item.username === username
+              )).to.eql(false);
+          }
+      });
+
+      // API 명세 기반 경계값 데이터
+      const fields = [
+          { key: "stage", min: 1, max: 60 },
+          { key: "score", min: 0, max: 1000000 },
+          { key: "moves", min: 0, max: 1000000 },
+          { key: "elapsed", min: 0, max: 86400 }
+      ];
+
+      let tcNumber = 4;
+
+      // 경계값 테스트 24개 자동 생성
+      fields.forEach(field => {
+          const values = [
+              field.min - 1,
+              field.min,
+              field.min + 1,
+              field.max - 1,
+              field.max,
+              field.max + 1
+          ];
+
+          values.forEach(value => {
+              const valid =
+                  value >= field.min &&
+                  value <= field.max;
+
+              const body = {
+                  ...normal,
+                  stage: valid ? 38 : 37
+              };
+
+              body[field.key] = value;
+
+              const id = String(tcNumber++).padStart(3, "0");
+
+              cases.push({
+                  name: `REC-${id} ${field.key}=${value}`,
+                  method: "POST",
+                  path: "/records",
+                  body: body,
+                  status: valid ? [200, 201] : [422],
+
+                  check: function (data) {
+                      if (valid) {
+                          pm.expect(data.stage).to.eql(body.stage);
+                          pm.expect(data.record_updated)
+                              .to.be.a("boolean");
+                      } else {
+                          pm.expect(data.detail).to.be.an("array");
+
+                          const error = data.detail.find(
+                              item => item.loc.includes(field.key)
+                          );
+
+                          pm.expect(error).to.exist;
+                      }
+                  }
+              });
+          });
+      });
+
+      // 인증 없는 기록 저장
+      cases.push({
+          name: "REC-028 인증 없는 기록 저장 거부",
+          method: "POST",
+          path: "/records",
+          body: {
+              stage: 37,
+              score: 1000000,
+              moves: 1,
+              elapsed: 1
+          },
+          status: [401],
+          noAuth: true,
+          check: function (data) {
+              pm.expect(data).to.have.property("detail");
+          }
+      });
+
+      // 예외 요청 이후 기존 기록 유지
+      cases.push({
+          name: "REC-029 예외 요청 후 랭킹 데이터 유지",
+          method: "GET",
+          path: "/ranking/37",
+          status: [200],
+          check: checkRanking
+      });
+
+      // 테스트 순차 실행
+      function runCase(index) {
+          if (index >= cases.length) return;
+
+          const tc = cases[index];
+
+          request(
+              tc.method,
+              tc.path,
+              tc.body || null,
+              !tc.noAuth,
+              function (err, res) {
+
+                  pm.test(tc.name, function () {
+                      pm.expect(err).to.not.exist;
+                      pm.expect(res.code).to.be.oneOf(tc.status);
+
+                      tc.check(res.json());
+                  });
+
+                  runCase(index + 1);
+              }
+          );
+      }
+
+      // 테스트 전용 계정 생성
+      request("POST", "/register", {
+          username: username,
+          password: password
+      }, false, function (err, res) {
+
+          const success = !err && res.code === 201;
+
+          pm.test("SETUP-001 테스트 계정 생성", function () {
+              pm.expect(success).to.eql(true);
+          });
+
+          if (!success) return;
+
+          // 테스트 계정 로그인
+          request("POST", "/login", {
+              username: username,
+              password: password
+          }, false, function (err, res) {
+
+              const success = !err &&
+                  res.code === 200 &&
+                  !!res.json().access_token;
+
+              pm.test("SETUP-002 테스트 계정 로그인", function () {
+                  pm.expect(success).to.eql(true);
+              });
+
+              if (!success) return;
+
+              token = res.json().access_token;
+
+              runCase(0);
+          });
+      });
+    language: text/javascript
+settings: {}
+examples: .resources/REC-SUITE 기록 및 랭킹 통합 테스트-1.resources/examples
+order: 2000

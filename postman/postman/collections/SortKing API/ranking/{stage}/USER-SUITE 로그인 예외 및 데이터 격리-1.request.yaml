@@ -1,0 +1,221 @@
+$kind: http-request
+name: USER-SUITE 로그인 예외 및 데이터 격리
+description: ""
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+body:
+  type: text
+  content: ""
+scripts:
+  - type: afterResponse
+    code: |
+      
+      const baseUrl = pm.collectionVariables.get("baseUrl");
+      const password = "Test1234!";
+
+      const prefix = "iso_" + pm.variables
+          .replaceIn("{{$guid}}")
+          .replace(/-/g, "").slice(0, 14);
+
+      const users = {
+          A: { username: prefix + "A" },
+          B: { username: prefix + "B" }
+      };
+
+      const jobs = [];
+
+      function add(name, method, path, body, user,
+                   status, check, setup = false) {
+          jobs.push({
+              name, method, path, body,
+              user, status, check, setup
+          });
+      }
+
+      // 1. 독립적인 테스트 계정 생성 및 로그인
+      ["A", "B"].forEach(key => {
+          const user = users[key];
+
+          add(`SETUP 계정 ${key} 생성`,
+              "POST", "/register",
+              { username: user.username, password },
+              null, 201, data => {
+                  pm.expect(data.username)
+                      .to.eql(user.username);
+                  pm.expect(data.user_id).to.be.a("number");
+                  user.id = data.user_id;
+              }, true
+          );
+
+          add(`SETUP 계정 ${key} 로그인`,
+              "POST", "/login",
+              { username: user.username, password },
+              null, 200, data => {
+                  pm.expect(data.access_token)
+                      .to.be.a("string").and.not.be.empty;
+                  user.token = data.access_token;
+              }, true
+          );
+      });
+
+      // 2. 로그인 예외 테스트
+      const loginCases = [
+          {
+              name: "잘못된 비밀번호",
+              body: {
+                  username: users.A.username,
+                  password: "Wrong1234!"
+              },
+              status: 401
+          },
+          {
+              name: "존재하지 않는 ID",
+              body: {
+                  username: prefix + "X",
+                  password
+              },
+              status: 401
+          },
+          {
+              name: "ID 필수값 누락",
+              body: { password },
+              status: 422
+          },
+          {
+              name: "비밀번호 필수값 누락",
+              body: { username: users.A.username },
+              status: 422
+          }
+      ];
+
+      loginCases.forEach((tc, i) => {
+          add(`LOGIN-NEG-${i + 1} ${tc.name}`,
+              "POST", "/login", tc.body,
+              null, tc.status, data => {
+                  pm.expect(data).to.have.property("detail");
+                  pm.expect(data)
+                      .to.not.have.property("access_token");
+              }
+          );
+      });
+
+      // 3. 토큰별 사용자 정보 검증
+      ["A", "B"].forEach(key => {
+          add(`ISO 계정 ${key} 사용자 정보 확인`,
+              "GET", "/me", null, key, 200,
+              data => {
+                  pm.expect(data.user_id)
+                      .to.eql(users[key].id);
+                  pm.expect(data.username)
+                      .to.eql(users[key].username);
+              }
+          );
+      });
+
+      // 공통 진행도 검증 함수
+      function checkProgress(data, key, stages) {
+          pm.expect(data.user_id).to.eql(users[key].id);
+          pm.expect(data.cleared_stages).to.eql(stages);
+          pm.expect(data.total_cleared).to.eql(stages.length);
+      }
+
+      // 4. 신규 계정 초기 진행도 확인
+      ["A", "B"].forEach(key => {
+          add(`ISO 계정 ${key} 초기 진행도 확인`,
+              "GET", "/progress", null, key, 200,
+              data => checkProgress(data, key, [])
+          );
+      });
+
+      // 5. A 계정만 스테이지 23 저장
+      add("ISO 계정 A 진행도 저장",
+          "PUT", "/progress/23", null, "A", 200,
+          data => {
+              pm.expect(data.stage).to.eql(23);
+              pm.expect(data.cleared).to.eql(true);
+          }
+      );
+
+      // 6. B 계정만 스테이지 24 기록 저장
+      add("ISO 계정 B 게임 기록 저장",
+          "POST", "/records",
+          {
+              stage: 24,
+              score: 50000,
+              moves: 20,
+              elapsed: 30
+          },
+          "B", [200, 201], data => {
+              pm.expect(data.stage).to.eql(24);
+              pm.expect(data.record_updated).to.eql(true);
+          }
+      );
+
+      // 7. 사용자 간 데이터 격리 검증
+      add("ISO 계정 A 진행도 독립성 확인",
+          "GET", "/progress", null, "A", 200,
+          data => checkProgress(data, "A", [23])
+      );
+
+      add("ISO 계정 B 진행도 독립성 확인",
+          "GET", "/progress", null, "B", 200,
+          data => checkProgress(data, "B", [24])
+      );
+
+      // 전체 테스트 순차 실행
+      function run(index) {
+          if (index >= jobs.length) return;
+
+          const tc = jobs[index];
+
+          const headers = {
+              "Accept": "application/json",
+              "Content-Type": "application/json"
+          };
+
+          if (tc.user) {
+              headers.Authorization =
+                  "Bearer " + users[tc.user].token;
+          }
+
+          const options = {
+              url: baseUrl + tc.path,
+              method: tc.method,
+              header: headers
+          };
+
+          if (tc.body !== null) {
+              options.body = {
+                  mode: "raw",
+                  raw: JSON.stringify(tc.body)
+              };
+          }
+
+          pm.sendRequest(options, function (err, res) {
+              let passed = false;
+
+              pm.test(tc.name, function () {
+                  pm.expect(err).to.not.exist;
+
+                  const statuses = Array.isArray(tc.status)
+                      ? tc.status : [tc.status];
+
+                  pm.expect(res.code).to.be.oneOf(statuses);
+                  tc.check(res.json());
+
+                  passed = true;
+              });
+
+              if (tc.setup && !passed) return;
+
+              run(index + 1);
+          });
+      }
+
+      run(0);
+    language: text/javascript
+settings: {}
+examples: .resources/USER-SUITE 로그인 예외 및 데이터 격리-1.resources/examples
+order: 4000

@@ -1,0 +1,39 @@
+$kind: http-request
+name: REG-003 ID 빈 문자열
+description: ""
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"\",\r
+
+    \    \"password\": \"Test1234!\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("REG-003 빈 ID 회원가입 거부 확인", function () {
+          pm.expect(pm.response.code).to.be.oneOf([400, 422]);
+      });
+
+      pm.test("오류 상세 정보 반환 확인", function () {
+          pm.expect(pm.response.json()).to.have.property("detail");
+      });
+
+      pm.test("신규 사용자 번호 미발급 확인", function () {
+          pm.expect(pm.response.json())
+              .to.not.have.property("user_id");
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: ""
+    language: text/javascript
+settings: {}
+examples: .resources/REG-003 ID 빈 문자열-1.resources/examples
+order: 3000

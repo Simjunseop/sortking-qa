@@ -1,0 +1,64 @@
+$kind: http-request
+description: ""
+url: "{{baseUrl}}/register"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"username\": \"{{bvaUsername}}\",\r
+
+    \    \"password\": \"{{bvaPassword}}\"\r
+
+    }"
+scripts:
+  - type: afterResponse
+    code: |-
+      const username = pm.variables.get("bvaUsername");
+      const password = pm.variables.get("bvaPassword");
+
+      const isValid =
+          username.length >= 4 &&
+          username.length <= 20 &&
+          password.length >= 8 &&
+          password.length <= 64;
+
+      const expectedStatus = isValid ? 201 : 422;
+
+      pm.test("경계값에 따른 HTTP 상태 코드 검증", function () {
+          pm.response.to.have.status(expectedStatus);
+      });
+
+      pm.test("회원가입 처리 결과 검증", function () {
+          const data = pm.response.json();
+
+          if (isValid) {
+              pm.expect(data.message).to.eql("회원가입 성공");
+              pm.expect(data.username).to.eql(username);
+              pm.expect(data.user_id).to.be.a("number").and.above(0);
+          } else {
+              pm.expect(data).to.have.property("detail");
+              pm.expect(data).to.not.have.property("user_id");
+          }
+      });
+    language: text/javascript
+  - type: beforeRequest
+    code: |-
+      const idLength = 16;
+      const pwLength = 64;
+
+      const username = pm.variables.replaceIn("{{$guid}}")
+          .replace(/-/g, "")
+          .slice(0, idLength);
+
+      const password = "A".repeat(pwLength);
+
+      pm.variables.set("bvaUsername", username);
+      pm.variables.set("bvaPassword", password);
+    language: text/javascript
+settings: {}
+examples: .resources/REG-017 비밀번호 최대 (64자).resources/examples
+order: 17825
