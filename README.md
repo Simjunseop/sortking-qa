@@ -82,9 +82,9 @@ API 검증 개수는 Postman assertion 기준입니다.
 
 ## 8. 게임 플레이
 
-https://simjunseop.github.io/sortking/
+https://sortking-qa.onrender.com/game
 
-웹 게임과 로컬 백엔드는 별도의 테스트 환경입니다.
+최신 웹 게임은 FastAPI 백엔드와 연동하여 Render에 배포했습니다.
 
 ## 9. 프로젝트 기여 범위
 
@@ -157,3 +157,28 @@ sql/db_validation.sql의 쿼리를 실행합니다.
 
 기존 측정 결과는 증빙 폴더에서 확인할 수 있습니다.
 새로운 PC에서의 전체 테스트 재현은 아직 검증하지 않았습니다.
+
+
+## 13. 클라우드 배포 및 Smoke Test
+
+- 배포 환경: Render / FastAPI / SQLite
+- 배포일: 2026-12-15
+- 수동 Smoke Test: 10/10 PASS
+- 회원가입, 로그인, 진행도 저장, 랭킹 반영 검증
+- 게임 결과와 서버 저장 기록 일치 확인
+
+게임 접속: https://sortking-qa.onrender.com/game
+API 문서: https://sortking-qa.onrender.com/docs
+
+무료 시연 서버이므로 첫 접속이 지연될 수 있으며
+절전 및 재시작 시 DB가 초기화될 수 있습니다.
+테스트용 계정만 사용해 주세요.
+
+### 로그인 화면
+![Login](evidence/deployment_login.png)
+
+### 스테이지 클리어
+![Clear](evidence/deployment_clear.png)
+
+### 서버 랭킹
+![Ranking](evidence/deployment_ranking.png)
