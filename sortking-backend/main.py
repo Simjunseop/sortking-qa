@@ -27,8 +27,18 @@ SECRET_KEY = os.environ["SORTKING_JWT_SECRET"]
 ALGORITHM = "HS256"
 TOKEN_EXPIRE_MINUTES = 30
 
-
 class RegisterRequest(BaseModel):
+    username: str = Field(
+        min_length=6,
+        max_length=20,
+        pattern=r"^[a-zA-Z0-9_]+$"
+    )
+    password: str = Field(
+        min_length=8,
+        max_length=64
+    )
+
+class LoginRequest(BaseModel):
     username: str = Field(
         min_length=4,
         max_length=20,
@@ -38,7 +48,6 @@ class RegisterRequest(BaseModel):
         min_length=8,
         max_length=64
     )
-
 
 # 서버 기본 응답
 @app.get("/")
@@ -87,7 +96,7 @@ def register(user: RegisterRequest):
 
 # 로그인
 @app.post("/login")
-def login(user: RegisterRequest):
+def login(user: LoginRequest):
 
     with closing(sqlite3.connect(DB_PATH)) as conn:
         result = conn.execute(
