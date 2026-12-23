@@ -1,0 +1,2429 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <title>뒤집어! 정렬왕 · 두 가지 규칙으로 플레이</title>
+    <style>
+      :root {
+        --bg: #f4f6ef;
+        --sheet: #fff;
+        --ink: #153931;
+        --muted: #5d7168;
+        --line: #dce5dd;
+        --green: #176f55;
+        --mint: #e4f4ea;
+        --amber: #ad6912;
+        --cap: 6;
+        --ch: clamp(31px, 3.94vh, 40px);
+        --radius: 17px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        font:
+          14px/1.5 'Pretendard',
+          'Apple SD Gothic Neo',
+          'Noto Sans CJK KR',
+          'Malgun Gothic',
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        letter-spacing: -0.025em;
+        word-break: keep-all;
+      }
+      button,
+      select {
+        font: inherit;
+        letter-spacing: inherit;
+        color: inherit;
+        background: #fff;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        font-weight: 650;
+        padding: 0 12px;
+        min-height: 37px;
+        font-size: 13px;
+        touch-action: manipulation;
+      }
+      button:disabled,
+      select:disabled {
+        cursor: default;
+      }
+      button:not(:disabled):hover,
+      select:enabled:hover {
+        border-color: #83a997;
+        background: #f7fbf8;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 3px solid #279672;
+        outline-offset: 2px;
+        z-index: 2;
+      }
+      button svg {
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        width: 17px;
+        height: 17px;
+        fill: none;
+        flex: none;
+      }
+      button.action {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+      }
+      button.action:disabled,
+      select:disabled {
+        opacity: 0.46;
+      }
+      button.solid {
+        color: #fff;
+        background: var(--ink);
+        border-color: transparent;
+      }
+      button.solid:not(:disabled):hover {
+        background: var(--green);
+        color: #fff;
+      }
+      h1,
+      h2,
+      p,
+      ul {
+        margin: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .shell {
+        width: min(1320px, calc(100% - 72px));
+        margin: auto;
+      }
+      .row,
+      .group,
+      .brand,
+      .eyebrow,
+      .supply,
+      .stage-line,
+      .support,
+      .headline,
+      .mini,
+      .instruction,
+      .hold,
+      .mode,
+      .tools,
+      .tipline,
+      .titleline {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .row,
+      .headline,
+      .supply,
+      .stage-line,
+      .support,
+      .tools,
+      .tipline,
+      .titleline {
+        justify-content: space-between;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid var(--line);
+      }
+      header .row {
+        height: 65px;
+      }
+      .brand {
+        font:
+          800 24px/1 Arial,
+          sans-serif;
+        letter-spacing: -1.2px;
+      }
+      .brand > svg {
+        width: 36px;
+        height: 38px;
+      }
+      .brand span {
+        font:
+          650 13px/1.4 'Noto Sans CJK KR',
+          'Malgun Gothic',
+          sans-serif;
+        letter-spacing: -0.03em;
+        color: #547166;
+        border-left: 1px solid var(--line);
+        padding-left: 17px;
+        margin-left: 8px;
+      }
+      .build {
+        color: #557369;
+        font-size: 12px;
+      }
+      header .action {
+        min-height: 32px;
+        font-size: 12px;
+      }
+      .headline {
+        padding: 22px 0 18px;
+        flex-wrap: wrap;
+        gap: 13px;
+      }
+      .titleline {
+        gap: 13px;
+        justify-content: flex-start;
+      }
+      h1 {
+        font-size: 29px;
+        letter-spacing: -0.055em;
+        line-height: 1.3;
+      }
+      .summary {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 5px;
+      }
+      .toolbar {
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .mode {
+        padding: 3px;
+        background: #e7ede7;
+        border: 1px solid #dbe4dc;
+        border-radius: 11px;
+        gap: 3px;
+      }
+      .mode button {
+        border: 1px solid transparent;
+        background: none;
+        min-height: 32px;
+        padding: 0 13px;
+        color: #687d74;
+        border-radius: 8px;
+      }
+      .mode button[aria-pressed='true'] {
+        color: var(--ink);
+        background: #fff;
+        box-shadow: 0 1px 4px #22372e18;
+      }
+      #stages {
+        background: transparent;
+        border-color: #bdcfc3;
+        color: var(--green);
+        font:
+          700 12px/1.3 Arial,
+          sans-serif;
+        letter-spacing: 0.04em;
+        min-height: 31px;
+        padding: 0 5px 0 9px;
+      }
+      #both {
+        min-width: 165px;
+        min-height: 40px;
+        padding: 0 17px;
+      }
+      #reset {
+        min-height: 40px;
+      }
+      .panels {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+      .sheet {
+        min-width: 0;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: var(--radius);
+        padding: 18px 20px 16px;
+        box-shadow: 0 2px 6px #122d2004;
+      }
+      #trial {
+        border-color: #88b69e;
+        box-shadow: 0 3px 9px #122d2007;
+      }
+      .eyebrow {
+        font-weight: 700;
+        font-size: 12px;
+        gap: 8px;
+      }
+      .eyebrow span {
+        font-size: 11px;
+        border-radius: 6px;
+        padding: 3px 7px;
+        font-weight: 750;
+        color: #536b60;
+        background: #eaf0ec;
+      }
+      #trial .eyebrow span {
+        background: var(--green);
+        color: white;
+      }
+      h2 {
+        font-size: 18px;
+        letter-spacing: -0.045em;
+      }
+      .score {
+        font:
+          700 26px/1.2 Arial,
+          sans-serif;
+        letter-spacing: -1px;
+        color: var(--ink);
+        white-space: nowrap;
+      }
+      .score small {
+        font:
+          500 13px/1.2 'Noto Sans CJK KR',
+          'Malgun Gothic',
+          sans-serif;
+        color: var(--muted);
+        letter-spacing: 0;
+      }
+      .track {
+        display: grid;
+        grid-template-columns: repeat(10, 1fr);
+        gap: 4px;
+        margin: 10px 0 14px;
+      }
+      .track i {
+        height: 4px;
+        background: #edf1ed;
+        border-radius: 5px;
+      }
+      .track .on {
+        background: var(--green);
+      }
+      .supply {
+        background: #f5f8f5;
+        border: 1px solid #e6ede7;
+        border-radius: 12px;
+        padding: 8px 10px;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .supply strong {
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      .preview {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: #65776e;
+        font-size: 12px;
+      }
+      .preview b {
+        font-size: 19px;
+      }
+      .supply .group {
+        gap: 6px;
+      }
+      .supply select {
+        padding: 0 5px;
+        font-size: 12px;
+        min-width: 87px;
+      }
+      .supply button,
+      .supply select {
+        min-height: 33px;
+        border-color: #d2dfd7;
+      }
+      .supply .plus {
+        background: #e7f4ec;
+        color: #196347;
+        border-color: #bfdccc;
+      }
+      .tipline {
+        margin: 11px 0 6px;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .tipline b {
+        font-size: 13px;
+        color: var(--ink);
+      }
+      .legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 11px;
+        line-height: 1.4;
+      }
+      .legend > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .legend i {
+        height: 10px;
+        width: 10px;
+        border-radius: 3px;
+        display: block;
+      }
+      .openKey {
+        background: #e2f3e7;
+        border: 1px dashed #71a185;
+      }
+      .lockKey {
+        background: #f7edda;
+        border: 1px solid #d6c6a2;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 5px;
+        user-select: none;
+      }
+      .column,
+      .slot {
+        position: relative;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 3px;
+        padding: 3px;
+        border: 1px solid #e1e8e2;
+        border-radius: 10px;
+        background: #f3f6f1;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .column .num {
+        min-height: 18px;
+        height: 18px;
+        line-height: 16px;
+        font-family: Arial, sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        color: #637c70;
+        padding: 0;
+        border: 0;
+        background: none;
+        display: block;
+        text-align: center;
+        border-radius: 4px;
+      }
+      .column.done {
+        background: #e1f2e5;
+        border-color: #c3dfcc;
+      }
+      .column.done .num {
+        color: #226c53;
+      }
+      .column.done .num:after {
+        content: '✓';
+        font-size: 9px;
+        padding-left: 2px;
+      }
+      .column.mixed {
+        border-color: #ecc27e;
+        background: #fff5df;
+      }
+      .tile,
+      .empty {
+        position: relative;
+        width: 100%;
+        min-height: 0;
+        height: var(--ch);
+        display: grid;
+        place-items: center;
+        text-align: center;
+        padding: 0;
+        border-radius: 6px;
+        border: 1px solid #19393009;
+        line-height: 1;
+        letter-spacing: 0;
+      }
+      .tile {
+        background: var(--face);
+        font:
+          21px/1 'Apple Color Emoji',
+          'Segoe UI Emoji',
+          'Noto Color Emoji',
+          sans-serif;
+        cursor: grab;
+        box-shadow: 0 1px 1px #132c2109;
+        overflow: hidden;
+      }
+      .tile:not(:disabled):hover {
+        background: var(--face);
+        border-color: #418167;
+        box-shadow: inset 0 0 0 1px #418167;
+      }
+      .tile:not(:disabled):active {
+        cursor: grabbing;
+      }
+      .tile:before {
+        content: attr(data-order);
+        font:
+          700 9px/1 Arial,
+          sans-serif;
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        opacity: 0.63;
+        color: #284a37;
+      }
+      .tile.back {
+        color: #f7faf5;
+        background: repeating-linear-gradient(130deg, #385e52 0 5px, #41695b 5px 10px);
+        font:
+          700 16px/1 Arial,
+          sans-serif;
+        cursor: default;
+      }
+      .tile.back:before {
+        color: #cfe7d7;
+      }
+      .tile.back:not(.top):hover {
+        background: #426b5d;
+      }
+      .tile.back.top,
+      .tile.back.top:hover {
+        cursor: pointer;
+        color: #fff;
+        background: #165d49;
+        box-shadow: inset 0 0 0 2px #ffc25d;
+      }
+      .tile.back.top:after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        border-left: 9px solid transparent;
+        border-bottom: 9px solid #ffc25d;
+      }
+      .tile.top:not(.back) {
+        border-color: #83a68e;
+      }
+      .column.mixed .tile.top {
+        border-color: #e39e32;
+        box-shadow: inset 0 0 0 1px #e39e32;
+      }
+      .empty {
+        font:
+          550 11px/1 'Noto Sans CJK KR',
+          'Malgun Gothic',
+          sans-serif;
+        letter-spacing: -0.05em;
+      }
+      .empty.space,
+      .empty.space:hover {
+        color: #467659;
+        background: #f1faf3;
+        border: 1px dashed #a0c6ae;
+      }
+      .empty.reserved {
+        background: repeating-linear-gradient(135deg, #f6f0e3 0 4px, #faf6ee 4px 8px);
+        border: 1px solid #e6d9be;
+        color: #886634;
+      }
+      .empty:disabled,
+      .spot:disabled {
+        opacity: 1;
+      }
+      .column .tile.selected,
+      .slot .tile.selected {
+        outline: 2px solid #d1861c;
+        outline-offset: -2px;
+        box-shadow: inset 0 0 0 3px #ffc65c88;
+      }
+      .column.legal,
+      .slot.legal {
+        outline: 2px solid #2e9767;
+        outline-offset: -1px;
+        background: #e1fae9;
+      }
+      .column.legal > *,
+      .slot.legal > * {
+        cursor: pointer;
+      }
+      .column.legal .space,
+      .slot.legal .spot {
+        color: #0c6744;
+        background: #d6f6df;
+      }
+      .column.advice,
+      .slot.advice,
+      .action.advice {
+        outline: 2px dashed #b07e2e;
+        outline-offset: 1px;
+      }
+      .tray {
+        display: grid;
+        grid-template-columns: minmax(108px, 1fr) minmax(200px, 61%);
+        align-items: center;
+        gap: 9px;
+        margin-top: 14px;
+      }
+      .tray b {
+        display: block;
+        font-size: 13px;
+      }
+      .tray small {
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .slots {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 6px;
+      }
+      .slot {
+        min-height: 41px;
+        background: #fafbf7;
+        border: 1px dashed #9cbaaa;
+        border-radius: 9px;
+        padding: 2px;
+      }
+      .slot.has {
+        border: 1px solid #7caa90;
+        background: #eef7ed;
+      }
+      .slot .tile,
+      .spot {
+        flex: 1;
+        height: 100%;
+        min-height: 35px;
+      }
+      .slot .tile:before {
+        content: none;
+      }
+      .spot {
+        padding: 0;
+        color: #758e81;
+        background: transparent;
+        border: 0;
+        font:
+          600 12px Arial,
+          sans-serif;
+      }
+      .instruction {
+        border-radius: 10px;
+        margin: 13px 0 12px;
+        padding: 10px 11px;
+        background: #eef5ef;
+        min-height: 42px;
+        color: #315c4d;
+        font-size: 12px;
+        font-weight: 550;
+        gap: 8px;
+      }
+      .instruction svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        flex: none;
+        stroke-width: 1.8;
+      }
+      .instruction[data-tone='attention'] {
+        background: #fff1da;
+        color: #82511b;
+      }
+      .instruction[data-tone='done'] {
+        background: #185946;
+        color: white;
+      }
+      .instruction[data-tone='warn'] {
+        background: #fff1eb;
+        color: #924322;
+      }
+      .tools,
+      .tools .group {
+        gap: 6px;
+      }
+      .tools .action {
+        min-height: 32px;
+        font-size: 12px;
+        padding: 0 10px;
+      }
+      .tools .action svg {
+        width: 15px;
+        height: 15px;
+      }
+      .tools small {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      footer {
+        color: var(--muted);
+        font-size: 12px;
+        padding: 14px 2px 25px;
+      }
+      footer b {
+        font-weight: 600;
+      }
+      dialog {
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: white;
+        color: var(--ink);
+        padding: 24px;
+        max-width: min(92vw, 510px);
+        box-shadow: 0 20px 90px #1a322f33;
+      }
+      dialog::backdrop {
+        background: #16342b55;
+      }
+      dialog h2 {
+        font-size: 20px;
+      }
+      dialog p {
+        margin: 15px 0 4px;
+        font-size: 13px;
+        line-height: 1.75;
+      }
+      dialog b {
+        color: var(--green);
+      }
+      dialog button {
+        margin-top: 16px;
+        width: 100%;
+      }
+      @media (min-width: 1200px) and (max-height: 860px) {
+        header .row {
+          height: 55px;
+        }
+        .headline {
+          padding: 16px 0;
+        }
+        .sheet {
+          padding: 14px 16px;
+        }
+        .track {
+          margin: 8px 0 10px;
+        }
+        .instruction {
+          margin: 10px 0;
+          min-height: 38px;
+        }
+        .tray {
+          margin-top: 10px;
+        }
+        .tipline {
+          margin-top: 8px;
+        }
+        .face {
+          font-size: 19px;
+        }
+        .slot {
+          min-height: 36px;
+        }
+      }
+      @media (max-width: 1180px) {
+        .shell {
+          width: calc(100% - 32px);
+        }
+        .sheet {
+          padding: 15px 12px;
+        }
+        .panels {
+          gap: 12px;
+        }
+        .column {
+          padding: 2px;
+          gap: 2px;
+        }
+        .board {
+          gap: 3px;
+        }
+        .tile {
+          font-size: 18px;
+        }
+        .tile:before {
+          font-size: 8px;
+          top: 2px;
+          left: 2px;
+        }
+        .supply {
+          padding: 7px;
+        }
+        .supply .group {
+          gap: 4px;
+        }
+        .supply button {
+          padding: 0 9px;
+        }
+        .tools .action {
+          padding: 0 7px;
+        }
+        .summary {
+          font-size: 12px;
+        }
+        .toolbar {
+          gap: 6px;
+        }
+        h2 {
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 1000px) {
+        .shell {
+          width: min(670px, calc(100% - 32px));
+        }
+        .panels {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 16px;
+        }
+        #trial {
+          grid-row: 1;
+        }
+        .headline {
+          align-items: flex-start;
+          gap: 14px;
+        }
+        .toolbar {
+          width: 100%;
+        }
+        #both {
+          margin-left: auto;
+        }
+        .sheet {
+          padding: 17px;
+        }
+        .tile {
+          font-size: 21px;
+        }
+        .column {
+          padding: 3px;
+          gap: 3px;
+        }
+        .board {
+          gap: 5px;
+        }
+        header .row {
+          height: 60px;
+        }
+        .brand span {
+          display: none;
+        }
+        footer {
+          align-items: start !important;
+          flex-wrap: wrap;
+        }
+      }
+      @media (max-width: 590px) {
+        :root {
+          --ch: 32px;
+        }
+        .shell {
+          width: calc(100% - 20px);
+        }
+        header .row {
+          height: 53px;
+        }
+        .brand {
+          font-size: 20px;
+          gap: 6px;
+        }
+        .brand > svg {
+          width: 28px;
+        }
+        .build {
+          font-size: 11px;
+        }
+        .headline {
+          padding: 13px 0 12px;
+          gap: 10px;
+        }
+        .titleline {
+          gap: 10px;
+        }
+        h1 {
+          font-size: 23px;
+        }
+        .summary {
+          font-size: 12px;
+          line-height: 1.6;
+        }
+        .sheet {
+          padding: 12px 9px;
+          border-radius: 14px;
+        }
+        .mode {
+          padding: 2px;
+          gap: 2px;
+        }
+        .mode button {
+          font-size: 12px;
+          min-height: 31px;
+          padding: 0 8px;
+        }
+        .toolbar {
+          gap: 5px;
+        }
+        .toolbar .action {
+          min-height: 37px !important;
+        }
+        #both {
+          flex: 1;
+          min-width: 0;
+          font-size: 12px;
+          padding: 0 7px;
+        }
+        .toolbar #reset {
+          padding: 0;
+          width: 35px;
+        }
+        .reset-label {
+          display: none;
+        }
+        .score {
+          font-size: 21px;
+        }
+        .score small {
+          font-size: 12px;
+        }
+        .eyebrow {
+          gap: 6px;
+        }
+        .eyebrow span {
+          font-size: 10px;
+          padding: 3px 5px;
+        }
+        .track {
+          margin: 8px 0 10px;
+        }
+        .supply strong {
+          font-size: 12px;
+        }
+        .supply .group {
+          gap: 4px;
+        }
+        .supply select {
+          min-width: 67px;
+          padding: 0 2px;
+          font-size: 11px;
+        }
+        .supply button {
+          font-size: 12px;
+          padding: 0 7px;
+        }
+        .preview {
+          font-size: 0;
+        }
+        .preview b {
+          font-size: 17px;
+        }
+        .column {
+          padding: 1px;
+          gap: 2px;
+          border-radius: 7px;
+        }
+        .column .num {
+          height: 17px;
+          min-height: 17px;
+          font-size: 10px;
+        }
+        .board {
+          gap: 2px;
+        }
+        .tile {
+          font-size: 17px;
+        }
+        .tile:before {
+          display: none;
+        }
+        .empty {
+          font-size: 9px;
+        }
+        .slots {
+          gap: 4px;
+        }
+        .tray {
+          grid-template-columns: minmax(84px, 1fr) minmax(190px, 68%);
+          gap: 4px;
+          margin-top: 10px;
+        }
+        .slot .tile,
+        .spot {
+          min-height: 32px;
+        }
+        .slot {
+          min-height: 37px;
+        }
+        .slot .tile:before {
+          display: none;
+        }
+        .instruction {
+          font-size: 12px;
+          padding: 8px 9px;
+          line-height: 1.6;
+          margin: 10px 0;
+          min-height: 40px;
+        }
+        .tools .action {
+          padding: 0 8px;
+          min-height: 33px;
+          gap: 4px;
+          font-size: 11px;
+        }
+        .tools small {
+          font-size: 11px;
+        }
+        .tools .group {
+          gap: 4px;
+        }
+        .tools svg {
+          width: 14px;
+          height: 14px;
+        }
+        .tipline {
+          font-size: 11px;
+          margin: 9px 0 5px;
+        }
+        .legend {
+          gap: 7px;
+        }
+        .tipline b {
+          font-size: 12px;
+        }
+        .tile {
+          border-radius: 5px;
+        }
+        header .group {
+          gap: 7px;
+        }
+        header .action {
+          padding: 0 7px;
+          gap: 3px;
+        }
+      }
+      @media (max-width: 380px) {
+        .mode button {
+          font-size: 11px;
+          padding: 0 6px;
+        }
+        .supply button {
+          padding: 0 6px;
+        }
+        .tools .action {
+          padding: 0 6px;
+        }
+        .tools svg {
+          display: none;
+        }
+        .sheet {
+          padding: 12px 7px;
+        }
+        .tile {
+          font-size: 15px;
+        }
+        .legend {
+          gap: 4px;
+        }
+        h2 {
+          font-size: 15px;
+        }
+        .build {
+          font-size: 10px;
+        }
+        .score small {
+          font-size: 11px;
+        }
+        .tray {
+          grid-template-columns: 84px 1fr;
+        }
+        .toolbar #both {
+          font-size: 11px;
+        }
+        #both svg {
+          display: none;
+        }
+        .supply .group {
+          gap: 3px;
+        }
+        .instruction {
+          font-size: 11px;
+        }
+      }
+      [data-a][data-j] {
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .sk-hand {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 99999;
+        display: grid;
+        gap: 2px;
+        grid-auto-flow: column;
+        pointer-events: none;
+        user-select: none;
+        filter: drop-shadow(0 5px 7px #173e3044);
+        will-change: transform;
+      }
+      .sk-hand span {
+        border: 2px solid white;
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 39px;
+        border-radius: 8px;
+        font-size: 21px;
+        line-height: 1;
+      }
+      .sk-hand span + span {
+        margin-left: -6px;
+      }
+      .sk-dragging,
+      .sk-dragging * {
+        cursor: grabbing !important;
+      }
+      .sk-dragging .sk-held {
+        opacity: 0.51;
+        outline: 2px solid #dc8d29 !important;
+        outline-offset: -2px;
+      }
+      .sk-dragging .sk-drop {
+        outline: 2px dashed #298863 !important;
+        outline-offset: -1px;
+      }
+      .sk-dragging .sk-hover {
+        outline: 3px solid #057f59 !important;
+        outline-offset: -1px;
+        background: #cdeedf !important;
+      }
+      .sk-dragging .sk-reject {
+        outline: 2px solid #c85643 !important;
+        outline-offset: -1px;
+      }
+      .column .reserved {
+        cursor: not-allowed;
+      }
+      .column .tile.hidden.top {
+        cursor: pointer;
+        box-shadow: inset 0 0 0 2px #ffc25d;
+      }
+      .column .tile.sk-revealed {
+        box-shadow: inset 0 0 0 2px #218461;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .sk-revealed {
+          animation: sk-turn 180ms ease-out;
+        }
+        @keyframes sk-turn {
+          from {
+            clip-path: inset(0 42%);
+            filter: brightness(0.8);
+          }
+          to {
+            clip-path: inset(0);
+            filter: none;
+          }
+        }
+      }
+      @media (max-width: 650px) {
+        .sk-hand span {
+          width: 30px;
+          height: 31px;
+          font-size: 17px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="shell row">
+        <div class="brand">
+          <svg viewBox="0 0 42 42" fill="none" aria-hidden="true">
+            <rect
+              x="1.5"
+              y="9"
+              width="23"
+              height="30"
+              rx="5"
+              fill="#eab04d"
+              transform="rotate(-12 1.5 9)"
+            />
+            <rect
+              x="11"
+              y="3"
+              width="24"
+              height="32"
+              rx="5"
+              fill="#126b51"
+              stroke="white"
+              stroke-width="2"
+              transform="rotate(10 11 3)"
+            />
+            <path d="M20 12l4 8-6 6-4-8z" fill="#ddf7ea" /></svg
+          >SortKing<span>플레이 비교</span>
+        </div>
+        <div class="group">
+          <span class="build">조작 수정판 · 0.3.2</span
+          ><button type="button" class="action" id="help">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9 9a3 3 0 1 1 4.2 2.7c-1.2.5-1.2 1.3-1.2 2.3M12 17h.01" /></svg
+            >게임 방법
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="shell">
+      <div class="headline">
+        <div>
+          <div class="titleline">
+            <h1>뒤집어! 정렬왕</h1>
+            <select id="stages" aria-label="스테이지 선택"></select>
+          </div>
+          <p class="summary">
+            카드를 끌거나 차례로 두 곳을 누르세요. 맨 위로 나온 <b>?</b>는 눌러서 뒤집어요.
+          </p>
+        </div>
+        <div class="group toolbar">
+          <div class="mode" role="group" aria-label="시작 배치">
+            <button id="prep" type="button" aria-pressed="true">미리 정렬</button
+            ><button id="mixed" type="button" aria-pressed="false">처음부터</button>
+          </div>
+          <button
+            type="button"
+            class="action"
+            id="reset"
+            aria-label="두 보드 다시 시작"
+            title="현재 배치로 두 보드 다시 시작"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8.5 8.5 0 1 1 1 7M4 5v5h5" /></svg
+            ><span class="reset-label">다시 시작</span>
+          </button>
+          <button type="button" id="both" class="action solid">두 보드에 +10장</button>
+        </div>
+      </div>
+      <div class="panels">
+        <section id="old" class="sheet" aria-label="기존 규칙"></section>
+        <section id="trial" class="sheet" aria-label="개선 규칙"></section>
+      </div>
+      <footer class="row">
+        <span id="footnote">미리 정렬한 시점부터 두 규칙을 비교할 수 있어요.</span
+        ><span>오프라인 체험 · 기록은 이 탭에서만 유지됩니다.</span>
+      </footer>
+    </main>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">게임 방법</h2>
+      <p>
+        <b>목표</b><br />대기 카드를 모두 받고 각 열을 같은 그림으로 가득 채우세요. 임시 보관함에 남은
+        카드가 없어야 완료돼요.
+      </p>
+      <p>
+        <b>클릭과 드래그</b><br />출발 카드와 도착 열을 순서대로 누르거나 직접 끌어 놓으세요. 맨 위를 잡으면
+        한 장, 두 번째를 잡으면 그 위 카드까지 두 장이 이동해요. 그림이 보이는 카드만 함께 옮길 수 있어요.
+      </p>
+      <p>
+        <b>뒤집기와 임시 보관함</b><br />맨 위로 드러난 물음표를 누르면 카드 한 장이 뒤집혀요. 보관함이 꽉
+        차 있어도 가능해요. 보관함에는 한 칸에 한 장씩 넣을 수 있어요. 열이 완성되면 그 열의 숨은 카드는
+        자동으로 공개돼요.
+      </p>
+      <p>
+        <b>카드 받기</b><br />+1장은 열을 직접 지정할 수 있어요. 기존 규칙은 정답과 같은 그림을 우선하고,
+        개선 규칙은 열 순서에 따라 넣어요. ‘대기’ 자리는 공급이 진행되며 열려요. +10장은 남은 수량까지만
+        추가돼요.
+      </p>
+      <p>
+        <b>두 가지 시작 방식</b><br />미리 정렬은 대기 카드를 받기 직전부터 시작해요. 처음부터는 섞인 카드로
+        시작해요. 배치와 스테이지를 바꾸면 두 보드를 다시 시작해요. 각 보드의 되돌리기는 직전 이동, 뒤집기,
+        카드 추가를 한 수씩 취소해요.
+      </p>
+      <button id="close" class="action solid">확인</button>
+    </dialog>
+    <script>
+      'use strict';
+      const clone = (value) => JSON.parse(JSON.stringify(value));
+      const oldRules = (() => {
+        function rng(seed) {
+          let x = seed >>> 0;
+          return () => {
+            x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+            return x / 4294967296;
+          };
+        }
+        function config(n) {
+          let c = Math.min(5, Math.floor((n - 1) / 10));
+          return {
+            cap: [6, 7, 8, 9, 10, 10][c],
+            visible: [3, 2, 2, 1, 1, 1][c],
+            mix: [30, 42, 55, 70, 85, 105][c] + ((n - 1) % 10) * 3,
+            ratio: [0.75, 0.75, 0.75, 0.75, 0.8, 0.8][c],
+            chapter: c,
+          };
+        }
+        function signature(b) {
+          return b.map((a) => a.map((c) => (typeof c === 'number' ? c : c.t)).join('')).join('|');
+        }
+        function stateKey(b, used) {
+          return used + ':' + signature(b);
+        }
+        function generate(n, seed) {
+          const cfg = config(n),
+            r = rng(seed);
+          let b, rev, queue;
+          const count = Math.round(cfg.cap * 10 * (1 - cfg.ratio));
+          for (let attempt = 0; attempt < 120; attempt++) {
+            b = Array.from({ length: 15 }, (_, i) => (i < 10 ? Array(cfg.cap).fill(i) : []));
+            rev = [];
+            queue = [];
+            let order = Array.from({ length: 10 }, (_, i) => i);
+            for (let i = 9; i > 0; i--) {
+              let j = Math.floor(r() * (i + 1));
+              [order[i], order[j]] = [order[j], order[i]];
+            }
+            for (let i = 0; i < count; i++) {
+              let a = order[i % 10];
+              queue.push({ t: b[a].pop(), target: a });
+            }
+            queue.reverse();
+            let last = null;
+            for (let step = 0; step < cfg.mix; step++) {
+              let choices = [];
+              for (let a = 0; a < 10; a++)
+                if (b[a].length > 1)
+                  for (let z = 0; z < 10; z++)
+                    if (a !== z && b[z].length < cfg.cap && (!last || !(last.a === z && last.z === a))) {
+                      let t = b[a].at(-1),
+                        diff = t !== b[z].at(-1);
+                      let w = diff ? 3 : 1;
+                      if (b[a].length >= cfg.cap) w += 2;
+                      if (b[z].length <= cfg.cap - 3) w += 1;
+                      choices.push({ a, z, w });
+                    }
+              let total = choices.reduce((x, m) => x + m.w, 0),
+                pick = r() * total,
+                m = choices.find((m) => (pick -= m.w) < 0) || choices.at(-1);
+              b[m.z].push(b[m.a].pop());
+              rev.push({ a: m.z, z: m.a, k: 1 });
+              last = m;
+            }
+            if (
+              b.slice(0, 10).filter((a) => new Set(a).size > 1).length >= 8 &&
+              b.slice(0, 10).filter((a) => a.length < cfg.cap).length >= 4
+            )
+              break;
+            if (attempt === 119) throw Error('generation quality');
+          }
+          let start = b.map((a, i) => a.map((t, j) => ({ t, up: i >= 10 || j >= a.length - cfg.visible })));
+          let path = rev.reverse().concat(queue.map((q) => ({ add: true, z: q.target }))),
+            route = {};
+          let replay = clone(b),
+            used = 0;
+          for (const m of path) {
+            route[stateKey(replay, used)] = m;
+            if (m.add) replay[m.z].push(queue[used++].t);
+            else replay[m.z].push(...replay[m.a].splice(-m.k));
+          }
+          return { cfg, start, path, route, seed, queue };
+        }
+        function addCard(b, g, used, target = 'auto') {
+          let q = g.queue[used];
+          if (!q) return -1;
+          let available = Array.from({ length: 10 }, (_, i) => i).filter((i) => b[i].length < g.cfg.cap);
+          if (!available.length) return -1;
+          let z;
+          if (target !== 'auto') {
+            z = +target;
+            if (!available.includes(z)) return -1;
+          } else {
+            let route = g.route[stateKey(b, used)];
+            if (route?.add && available.includes(route.z)) z = route.z;
+            else {
+              let same = available.filter((i) => b[i].at(-1)?.up && b[i].at(-1).t === q.t);
+              let empty = available.filter((i) => !b[i].length);
+              let options = same.length ? same : empty.length ? empty : available;
+              z = options.sort((a, z) => b[a].length - b[z].length || a - z)[0];
+            }
+          }
+          b[z].push({ t: q.t, up: true });
+          return z;
+        }
+        function canMove(b, cfg, a, z, k) {
+          if (
+            !Number.isInteger(a) ||
+            !Number.isInteger(z) ||
+            !Number.isInteger(k) ||
+            a === z ||
+            a < 0 ||
+            a >= 15 ||
+            z < 0 ||
+            z >= 15 ||
+            k < 1 ||
+            k > b[a].length
+          )
+            return false;
+          if (b[a].slice(-k).some((c) => !c.up)) return false;
+          return b[z].length + k <= (z < 10 ? cfg.cap : 1);
+        }
+        function flip(b, a) {
+          let c = b[a]?.at(-1);
+          if (!c || c.up) return false;
+          c.up = true;
+          return true;
+        }
+        function move(b, cfg, a, z, k) {
+          if (!canMove(b, cfg, a, z, k)) return false;
+          b[z].push(...b[a].splice(-k));
+          return true;
+        }
+        function completed(b, cfg) {
+          return b.slice(0, 10).filter((a) => a.length === cfg.cap && a.every((c) => c.t === a[0].t))
+            .length;
+        }
+        function won(b, cfg) {
+          return completed(b, cfg) === 10 && b.slice(10).every((a) => !a.length);
+        }
+        function revealDone(b, cfg) {
+          for (let a of b.slice(0, 10))
+            if (a.length === cfg.cap && a.every((c) => c.t === a[0].t)) for (let c of a) c.up = true;
+        }
+        function verify(n, seed) {
+          let g = generate(n, seed),
+            b = clone(g.start),
+            actions = 0,
+            used = 0;
+          revealDone(b, g.cfg);
+          for (let m of g.path) {
+            if (m.add) {
+              if (addCard(b, g, used) !== m.z) throw Error('supply ' + n);
+              used++;
+              actions++;
+            } else {
+              if (!b[m.a].at(-1)?.up) {
+                if (!flip(b, m.a)) throw Error('flip');
+                actions++;
+              }
+              if (!move(b, g.cfg, m.a, m.z, m.k)) throw Error('invalid inverse ' + n);
+              actions++;
+            }
+            revealDone(b, g.cfg);
+          }
+          if (!won(b, g.cfg) || used !== g.queue.length) throw Error('unsolved ' + n);
+          return actions;
+        }
+
+        return {
+          generate,
+          move,
+          canMove,
+          addCard,
+          flip,
+          revealDone,
+          won,
+          completed,
+          verify,
+          hint: (b, g, n) => g.route[stateKey(b, n)],
+        };
+      })();
+      const newRules = (() => {
+        function rng(seed) {
+          let x = seed >>> 0;
+          return () => {
+            x = (Math.imul(x, 1664525) + 1013904223) >>> 0;
+            return x / 4294967296;
+          };
+        }
+        function config(n) {
+          let c = Math.min(5, Math.floor((n - 1) / 10));
+          return {
+            cap: [6, 7, 8, 9, 10, 10][c],
+            visible: [3, 2, 2, 1, 1, 1][c],
+            mix: [30, 42, 55, 70, 85, 105][c] + ((n - 1) % 10) * 3,
+            ratio: [0.75, 0.75, 0.75, 0.75, 0.8, 0.8][c],
+            chapter: c,
+          };
+        }
+        function signature(b) {
+          return b.map((a) => a.map((c) => (typeof c === 'number' ? c : c.t)).join('')).join('|');
+        }
+        function stateKey(b, used) {
+          return used + ':' + signature(b);
+        }
+        // SortKing balance test. Every card still belongs to the same 60–100 card deck.
+        // The open capacity can be reconstructed from the board alone, including after undo.
+        function incomingCount(cfg) {
+          return Math.round(10 * cfg.cap * (1 - cfg.ratio));
+        }
+
+        function dealtCount(b, cfg) {
+          return b.reduce((n, column) => n + column.length, 0) + incomingCount(cfg) - 10 * cfg.cap;
+        }
+
+        // The first N - 5 draws each unlock one reserved place, starting with column 1.
+        // With N = 15 the board starts with 5 free spaces and 10 marked draw spaces.
+        function laneLimit(cfg, column, used) {
+          if (column >= 10) return 1;
+          const held = Math.max(0, incomingCount(cfg) - 5);
+          const count = (n) => Math.floor((n + 9 - column) / 10);
+          return cfg.cap - count(held) + count(Math.min(held, Math.max(0, used)));
+        }
+
+        function legalTarget(b, cfg, used, target = 'auto') {
+          if (used < 0 || used >= incomingCount(cfg)) return -1;
+          const fits = (z) =>
+            z >= 0 && z < 10 && Number.isInteger(z) && b[z].length < laneLimit(cfg, z, used + 1);
+          if (target !== 'auto') {
+            if (target === null || target === '' || typeof target === 'boolean') return -1;
+            return fits(Number(target)) ? Number(target) : -1;
+          }
+          // Deliberately independent of face, type, destination metadata and hint route.
+          for (let step = 0; step < 10; step++) {
+            const column = (used + step) % 10;
+            if (fits(column)) return column;
+          }
+          return -1;
+        }
+
+        function addCard(b, g, used, target = 'auto') {
+          if (!g.queue[used]) return -1;
+          const z = legalTarget(b, g.cfg, used, target);
+          if (z < 0) return -1;
+          b[z].push({ t: g.queue[used].t, up: true });
+          return z;
+        }
+
+        function canMove(b, cfg, a, z, k) {
+          if (
+            ![a, z, k].every(Number.isInteger) ||
+            a === z ||
+            a < 0 ||
+            a >= 15 ||
+            z < 0 ||
+            z >= 15 ||
+            k < 1 ||
+            k > b[a].length ||
+            b[a].slice(-k).some((c) => !c.up)
+          )
+            return false;
+          return b[z].length + k <= laneLimit(cfg, z, dealtCount(b, cfg));
+        }
+
+        function generate(n, seed) {
+          const cfg = config(n),
+            random = rng(seed),
+            count = incomingCount(cfg);
+          const columns = Array.from({ length: 10 }, (_, i) => i);
+          function mix(input) {
+            const arr = input.slice();
+            for (let i = arr.length - 1; i > 0; i--) {
+              const j = Math.floor(random() * (i + 1));
+              [arr[j], arr[i]] = [arr[i], arr[j]];
+            }
+            return arr;
+          }
+          const suit = n === 1 ? columns.slice() : mix(columns);
+          const sorted = Array.from({ length: 15 }, (_, i) => (i < 10 ? Array(cfg.cap).fill(suit[i]) : []));
+          const queue = [],
+            lastDraw = [];
+          for (let i = 0; i < count; i++) {
+            const z = i % 10;
+            queue.push({ t: sorted[z].pop() });
+            lastDraw[z] = i;
+          }
+          // Compose a fixed deck before the first click. Last cards in paired lanes trade places.
+          // The first lesson is a single swap (columns 1 and 6). Later levels use 2–5 pairs.
+          const totalPairs = n === 1 ? 1 : Math.min(5, 2 + cfg.chapter);
+          const left = n === 1 ? [0] : mix(columns.slice(0, 5));
+          const right = n === 1 ? [5] : mix(columns.slice(5));
+          const exchange = [];
+          for (let p = 0; p < totalPairs; p++) {
+            const a = left[p],
+              z = right[p],
+              u = lastDraw[a],
+              v = lastDraw[z];
+            [queue[u], queue[v]] = [queue[v], queue[u]];
+            exchange.push({ a, z: 10, k: 1 }, { a: z, z: a, k: 1 }, { a: 10, z, k: 1 });
+          }
+
+          // Reverse legal single-card actions for a reachable initial layout.
+          let b, reverse;
+          const limits = columns.map((i) => laneLimit(cfg, i, 0));
+          for (let trial = 0; trial < 120; trial++) {
+            b = clone(sorted);
+            reverse = [];
+            let last = null;
+            for (let step = 0; step < cfg.mix; step++) {
+              const possible = [];
+              let total = 0;
+              for (const a of columns)
+                if (b[a].length > 1) {
+                  for (const z of columns)
+                    if (z !== a && b[z].length < limits[z] && !(last && last.a === z && last.z === a)) {
+                      const w =
+                        (b[a].at(-1) !== b[z].at(-1) ? 3 : 1) +
+                        (b[a].length === limits[a] ? 2 : 0) +
+                        limits[z] -
+                        b[z].length;
+                      possible.push({ a, z, w });
+                      total += w;
+                    }
+                }
+              if (!possible.length) throw Error('No reverse move');
+              let pick = random() * total;
+              const mv = possible.find((m) => (pick -= m.w) < 0) || possible.at(-1);
+              b[mv.z].push(b[mv.a].pop());
+              reverse.push({ a: mv.z, z: mv.a, k: 1 });
+              last = mv;
+            }
+            if (
+              b.slice(0, 10).filter((p) => new Set(p).size > 1).length >= 8 &&
+              columns.filter((i) => b[i].length < limits[i]).length >= 3
+            )
+              break;
+            if (trial === 119) throw Error('Board generation failed');
+          }
+          const start = b.map((a) => a.map((t, j) => ({ t, up: j >= a.length - cfg.visible })));
+          const path = reverse.reverse().concat(
+            queue.map((_, i) => ({ add: true, z: i % 10 })),
+            exchange,
+          );
+          const replay = clone(b),
+            route = {};
+          let used = 0;
+          for (const m of path) {
+            route[stateKey(replay, used)] = m;
+            if (m.add) replay[m.z].push(queue[used++].t);
+            else replay[m.z].push(...replay[m.a].splice(-m.k));
+          }
+          return { cfg, start, path, route, seed, queue };
+        }
+
+        function flip(b, a) {
+          let c = b[a]?.at(-1);
+          if (!c || c.up) return false;
+          c.up = true;
+          return true;
+        }
+        function move(b, cfg, a, z, k) {
+          if (!canMove(b, cfg, a, z, k)) return false;
+          b[z].push(...b[a].splice(-k));
+          return true;
+        }
+        function completed(b, cfg) {
+          return b.slice(0, 10).filter((a) => a.length === cfg.cap && a.every((c) => c.t === a[0].t))
+            .length;
+        }
+        function won(b, cfg) {
+          return completed(b, cfg) === 10 && b.slice(10).every((a) => !a.length);
+        }
+        function revealDone(b, cfg) {
+          for (let a of b.slice(0, 10))
+            if (a.length === cfg.cap && a.every((c) => c.t === a[0].t)) for (let c of a) c.up = true;
+        }
+        function verify(n, seed) {
+          let g = generate(n, seed),
+            b = clone(g.start),
+            actions = 0,
+            used = 0;
+          revealDone(b, g.cfg);
+          for (let m of g.path) {
+            if (m.add) {
+              if (addCard(b, g, used) !== m.z) throw Error('supply ' + n);
+              used++;
+              actions++;
+            } else {
+              if (!b[m.a].at(-1)?.up) {
+                if (!flip(b, m.a)) throw Error('flip');
+                actions++;
+              }
+              if (!move(b, g.cfg, m.a, m.z, m.k)) throw Error('invalid inverse ' + n);
+              actions++;
+            }
+            revealDone(b, g.cfg);
+          }
+          if (!won(b, g.cfg) || used !== g.queue.length) throw Error('unsolved ' + n);
+          return actions;
+        }
+
+        return {
+          generate,
+          move,
+          canMove,
+          addCard,
+          flip,
+          revealDone,
+          won,
+          completed,
+          verify,
+          laneLimit,
+          hint: (b, g, n) => g.route[stateKey(b, n)],
+        };
+      })();
+      // The local comparison and the full game use the same pointer and click handling.
+      // The view is not rebuilt during a drag. The original card retains pointer capture.
+      function connectSortKingCards(areas, api) {
+        let drag = null,
+          swallowed = false,
+          frame = 0;
+        const owns = (node) => !!node && areas.some((root) => root.contains(node));
+        function destinationAt(x, y) {
+          const node = document.elementFromPoint(x, y);
+          if (node?.closest('.reserved')) return null;
+          const hit = node?.closest('[data-dest]');
+          return owns(hit) ? hit : null;
+        }
+        function dragPaint(d) {
+          // The picture is centred on the pointer, so the player aims with the point that is judged.
+          d.ghost.style.transform = 'translate3d(' + d.x + 'px,' + d.y + 'px,0) translate(-50%,-50%)';
+          const hit = destinationAt(d.x, d.y);
+          if (d.hovered !== hit) {
+            d.hovered?.classList.remove('sk-hover', 'sk-reject');
+            d.hovered = hit;
+            if (hit && +hit.dataset.dest !== d.a)
+              hit.classList.add(api.allowed(d.a, +hit.dataset.dest, d.k) ? 'sk-hover' : 'sk-reject');
+          }
+        }
+        function autoScroll() {
+          if (!drag?.active) return;
+          const d = drag;
+          const dy = d.y < 36 ? -10 : d.y > innerHeight - 36 ? 10 : 0;
+          if (dy) {
+            const before = scrollY;
+            scrollBy(0, dy);
+            if (before !== scrollY) dragPaint(d);
+          }
+          frame = requestAnimationFrame(autoScroll);
+        }
+        function detach() {
+          const d = drag;
+          drag = null;
+          if (!d) return;
+          cancelAnimationFrame(frame);
+          if (d.tile.hasPointerCapture?.(d.id)) d.tile.releasePointerCapture(d.id);
+          d.ghost?.remove();
+          if (d.active) {
+            for (const root of areas) {
+              root.classList.remove('sk-dragging');
+              root
+                .querySelectorAll('.sk-held,.sk-drop,.sk-hover,.sk-reject')
+                .forEach((t) => t.classList.remove('sk-held', 'sk-drop', 'sk-hover', 'sk-reject'));
+            }
+          }
+        }
+        function cancel() {
+          if (!drag) return;
+          const active = drag.active;
+          detach();
+          if (active) {
+            swallowed = true;
+            api.clear();
+          }
+        }
+        function begin(e) {
+          if (!e.isPrimary || e.button !== 0 || api.finished()) return;
+          if (drag) cancel();
+          const tile = e.target.closest('[data-a][data-j]');
+          if (!tile || !owns(tile)) return;
+          const a = +tile.dataset.a,
+            j = +tile.dataset.j,
+            source = api.board()[a];
+          if (!source?.[j]) return;
+          const run = source.slice(j);
+          drag = {
+            id: e.pointerId,
+            x0: e.clientX,
+            y0: e.clientY,
+            x: e.clientX,
+            y: e.clientY,
+            tile,
+            a,
+            j,
+            k: run.length,
+            active: false,
+            up: run.every((c) => c.up),
+            threshold: e.pointerType === 'touch' ? 8 : 5,
+          };
+          try {
+            tile.setPointerCapture(e.pointerId);
+          } catch {}
+        }
+        function update(e) {
+          const d = drag;
+          if (!d || e.pointerId !== d.id) return;
+          if (!d.tile.isConnected || api.finished()) return cancel();
+          d.x = e.clientX;
+          d.y = e.clientY;
+          if (!d.active && Math.hypot(d.x - d.x0, d.y - d.y0) < d.threshold) return;
+          if (!d.up) {
+            // A face-down card only reacts to an intentional tap.
+            swallowed = true;
+            detach();
+            return;
+          }
+          e.preventDefault();
+          if (!d.active) {
+            d.active = true;
+            d.ghost = document.createElement('div');
+            d.ghost.className = 'sk-hand';
+            d.ghost.setAttribute('aria-hidden', 'true');
+            const stack = api.board()[d.a].slice(-d.k).reverse();
+            for (const card of stack) {
+              const item = document.createElement('span');
+              item.style.background = api.color(card.t);
+              item.textContent = api.icon(card.t);
+              d.ghost.append(item);
+            }
+            document.body.appendChild(d.ghost);
+            for (const root of areas) {
+              root.classList.add('sk-dragging');
+              root.querySelectorAll('[data-a][data-j]').forEach((t) => {
+                if (+t.dataset.a === d.a && +t.dataset.j >= d.j) t.classList.add('sk-held');
+              });
+              root.querySelectorAll('[data-dest]').forEach((t) => {
+                if (api.allowed(d.a, +t.dataset.dest, d.k)) t.classList.add('sk-drop');
+              });
+            }
+            api.dragging(d.k);
+            frame = requestAnimationFrame(autoScroll);
+          }
+          dragPaint(d);
+        }
+        function finish(e) {
+          const d = drag;
+          if (!d || e.pointerId !== d.id) return;
+          if (!d.active) {
+            detach();
+            return;
+          }
+          // Judge the drop at the same coordinates that place the picture and highlight the lane.
+          d.x = e.clientX;
+          d.y = e.clientY;
+          const dest = destinationAt(d.x, d.y);
+          const blocked = document.elementFromPoint(d.x, d.y)?.closest('.reserved');
+          const canFinish = d.tile.isConnected && !api.finished();
+          swallowed = true;
+          detach();
+          if (canFinish && owns(blocked)) {
+            api.reserved();
+            return;
+          }
+          if (!canFinish || !dest || +dest.dataset.dest === d.a) {
+            api.clear();
+            return;
+          }
+          api.move(d.a, +dest.dataset.dest, d.k);
+        }
+        function click(e) {
+          if (suppressDragClick(e)) return;
+          if (api.finished()) return;
+          const target = e.target.closest('[data-dest]');
+          if (!owns(target)) return;
+          if (e.target.closest('.reserved')) {
+            api.reserved();
+            return;
+          }
+          const hit = e.target.closest('[data-a][data-j]');
+          const a = +target.dataset.dest;
+          const j = hit ? +hit.dataset.j : null;
+          const lane = api.board()[a];
+          // An exposed question mark is always flippable, even with full storage or a selection.
+          if (j !== null && j === lane.length - 1 && !lane[j].up) {
+            api.flip(a);
+            for (const root of areas)
+              root.querySelector('[data-a="' + a + '"].top')?.classList.add('sk-revealed');
+            return;
+          }
+          api.tap(a, j);
+        }
+        function suppressDragClick(e) {
+          // Suppress only the compatibility click for this drag. A new pointerdown clears it,
+          // so immediately tapping a newly exposed question mark works.
+          if (!swallowed || e.detail === 0) return false;
+          swallowed = false;
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return true;
+        }
+        for (const root of areas) {
+          root.addEventListener('dragstart', (e) => e.preventDefault());
+          // A fast finger drag can start a native fling and consume the very next tap.
+          // Consume movement only on cards. Empty space remains available for scrolling.
+          root.addEventListener(
+            'touchmove',
+            (e) => {
+              if (e.touches.length === 1 && e.cancelable && e.target.closest('[data-a][data-j]'))
+                e.preventDefault();
+            },
+            { passive: false },
+          );
+          root.addEventListener('pointerdown', begin);
+          root.addEventListener('click', click);
+          root.addEventListener('lostpointercapture', (e) => {
+            if (drag?.id === e.pointerId) cancel();
+          });
+        }
+        document.addEventListener(
+          'pointerdown',
+          (e) => {
+            if (e.isPrimary) {
+              swallowed = false;
+              if (drag) cancel();
+            }
+          },
+          true,
+        );
+        document.addEventListener('pointermove', update, { passive: false });
+        document.addEventListener('pointerup', finish);
+        document.addEventListener('pointercancel', (e) => {
+          if (e.pointerId === drag?.id) cancel();
+        });
+        window.addEventListener('blur', cancel);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) cancel();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            if (drag) cancel();
+            else if (api.selected()) api.clear();
+          }
+        });
+        return cancel;
+      }
+
+      const el = (id) => document.getElementById(id);
+      const symbols = ['🍎', '🍋', '🍇', '🍓', '🥝', '🐱', '🐶', '🐰', '🐼', '🦊'];
+      const labels = ['사과', '레몬', '포도', '딸기', '키위', '고양이', '강아지', '토끼', '판다', '여우'];
+      const colors = [
+        '#fbe1d9',
+        '#fff0bd',
+        '#eadff7',
+        '#f9dfe9',
+        '#e8edc4',
+        '#f8d8b8',
+        '#dbeafc',
+        '#f6e4f1',
+        '#e5e9dc',
+        '#f9e2c7',
+      ];
+      const arrow =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-6 6 6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>';
+      const bulb =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17c0-4-4-4-4-8a7 7 0 1 1 14 0c0 4-4 4-4 8zm1 4h4"/></svg>';
+      const info =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg>';
+      const placeName = (i) => (i < 10 ? i + 1 + '열' : '보관함 ' + (i - 9) + '번');
+      const stageText = (n) => 'STAGE ' + String(n).padStart(2, '0');
+      let mode = 'prep',
+        stage = 1,
+        old,
+        trial;
+      for (let i = 1; i <= 60; i++) el('stages').add(new Option(stageText(i), String(i)));
+      function refreshTop() {
+        if (!old || !trial) return;
+        const a = old.remaining(),
+          b = trial.remaining();
+        el('both').disabled = !(a || b);
+        el('both').textContent =
+          a && b ? '두 보드에 +10장' : a ? '기존판에 +10장' : b ? '개선판에 +10장' : '대기 카드 소진';
+      }
+      function player(id, rule) {
+        const current = id === 'trial',
+          root = el(id);
+        const title = current ? '순서대로 배치' : '같은 그림 우선 배치';
+        const name = current ? '개선 규칙' : '기존 규칙';
+        root.innerHTML =
+          '<div class="stage-line"><div class="eyebrow"><span>' +
+          name +
+          '</span><h2>' +
+          title +
+          '</h2></div><div class="score"></div></div>' +
+          '<div class="track" aria-hidden="true">' +
+          '<i></i>'.repeat(10) +
+          '</div>' +
+          '<div class="supply"><div class="group"><strong></strong><span class="preview"></span></div><div class="group">' +
+          '<select class="target" aria-label="' +
+          name +
+          ' 한 장 받을 열"></select><button class="action one">+1장</button><button class="action plus ten">+10장</button></div></div>' +
+          '<div class="tipline"><b class="capacity"></b><div class="legend"><span><i class="openKey"></i><span class="openCount"></span></span><span class="lockLegend"><i class="lockKey"></i><span class="lockCount"></span></span></div></div>' +
+          '<div class="board" id="' +
+          id +
+          '-board" role="group" aria-label="' +
+          name +
+          ' 카드"></div>' +
+          '<div class="tray"><div><b>임시 보관함</b><small></small></div><div class="slots" id="' +
+          id +
+          '-slots" role="group" aria-label="' +
+          name +
+          ' 임시 보관함"></div></div>' +
+          '<div class="instruction" role="status" aria-live="polite">' +
+          info +
+          '<span></span></div>' +
+          '<div class="tools"><small></small><div class="group"><button class="action undo">' +
+          arrow +
+          '되돌리기</button><button class="action hint">' +
+          bulb +
+          '힌트</button><button class="action again" aria-label="' +
+          name +
+          ' 다시 시작">재시작</button></div></div>';
+        const $ = (q) => root.querySelector(q);
+        const board = $('.board'),
+          slots = $('.slots'),
+          target = $('.target');
+        const one = $('.one'),
+          ten = $('.ten'),
+          undo = $('.undo'),
+          hint = $('.hint'),
+          again = $('.again');
+        const msg = $('.instruction');
+        target.add(new Option(current ? '순서대로' : '자동 배치', 'auto'));
+        for (let i = 0; i < 10; i++) target.add(new Option(i + 1 + '열', String(i)));
+        let g,
+          s,
+          history = [],
+          selection = null,
+          tip = null,
+          hints = 0;
+        const areas = [board, slots];
+        function remaining() {
+          return g.queue.length - s.used;
+        }
+        function finished() {
+          return remaining() === 0 && rule.won(s.b, g.cfg);
+        }
+        function limit(i, next = 0) {
+          return i >= 10 ? 1 : current ? rule.laneLimit(g.cfg, i, s.used + next) : g.cfg.cap;
+        }
+        function fits(a, z, k) {
+          return rule.canMove(s.b, g.cfg, a, z, k);
+        }
+        function speak(message, tone = '') {
+          msg.dataset.tone = tone;
+          msg.lastElementChild.textContent = message;
+        }
+        function exposed() {
+          return s.b.findIndex((a) => a.length && !a.at(-1).up);
+        }
+        function status() {
+          if (finished()) {
+            speak(
+              '정렬 완료! 이동 ' +
+                s.moves +
+                '회 · 뒤집기 ' +
+                s.flips +
+                '회 · 보관함 사용 ' +
+                s.buffers +
+                '회',
+              'done',
+            );
+            return;
+          }
+          if (selection) {
+            const { a, k } = selection;
+            const possible = s.b.some((_, z) => fits(a, z, k));
+            speak(
+              possible
+                ? placeName(a) + '에서 ' + k + '장 선택 · 초록색 칸에 놓으세요.'
+                : k > 1
+                  ? '묶음을 놓을 자리가 없어요. 맨 위 한 장을 선택해 보세요.'
+                  : '이 카드를 놓을 자리가 없어요. 다시 눌러 선택을 취소하세요.',
+              possible ? '' : 'attention',
+            );
+            return;
+          }
+          const hidden = exposed();
+          if (hidden >= 0) {
+            speak(placeName(hidden) + ' 맨 위에 나온 ?를 눌러 한 장을 뒤집으세요.', 'attention');
+            return;
+          }
+          if (s.b.slice(10).every((a) => a.length)) {
+            speak('보관함이 가득 찼어요. 보관한 카드를 빈칸으로 옮길 수 있어요.', 'attention');
+            return;
+          }
+          if (!remaining() && s.b.slice(10).every((a) => !a.length)) {
+            speak('맨 위 카드 한 장을 빈 보관함으로 옮겨 자리를 만드세요.');
+            return;
+          }
+          if (!remaining()) {
+            speak('보관한 카드를 빈칸에 놓거나 다른 열과 맞바꿔 보세요.');
+            return;
+          }
+          if (!s.used && mode === 'prep' && !s.moves && !s.flips) {
+            speak('미리 정렬한 상태예요. 지금 움직이거나 +10장으로 비교해 보세요.');
+            return;
+          }
+          speak(
+            current
+              ? '빈칸으로 옮겨 보세요. ‘대기’ 칸은 카드를 받을 때 열려요.'
+              : '두 번째 카드를 잡으면 맨 위 카드까지 두 장이 함께 움직여요.',
+          );
+        }
+        function start() {
+          cancelDrag();
+          const seed = 14029 + stage * 7919;
+          g = rule.generate(stage, seed);
+          s = { b: clone(g.start), used: 0, moves: 0, flips: 0, buffers: 0 };
+          rule.revealDone(s.b, g.cfg);
+          if (mode === 'prep') {
+            // Replay actual opening moves. Preserve the real up/down information and the reserve.
+            for (const m of g.path) {
+              if (m.add) break;
+              if (!s.b[m.a].at(-1).up) rule.flip(s.b, m.a);
+              if (!rule.move(s.b, g.cfg, m.a, m.z, m.k)) throw Error('초기 배치 적용 실패');
+              rule.revealDone(s.b, g.cfg);
+            }
+          }
+          history = [];
+          hints = 0;
+          selection = tip = null;
+          target.value = 'auto';
+          paint();
+        }
+        function card(c, i, j) {
+          const t = document.createElement('button');
+          const order = s.b[i].length - j,
+            top = order === 1;
+          t.type = 'button';
+          t.setAttribute('draggable', 'false');
+          t.dataset.a = i;
+          t.dataset.j = j;
+          t.dataset.order = order;
+          const picked = selection?.a === i && order <= selection.k;
+          t.className =
+            'face tile' + (top ? ' top' : '') + (c.up ? ' front' : ' back') + (picked ? ' selected' : '');
+          // The DOM of a covered card contains no suit, even in its label or color.
+          if (c.up) t.style.setProperty('--face', colors[c.t]);
+          t.textContent = c.up ? symbols[c.t] : '?';
+          t.setAttribute(
+            'aria-label',
+            placeName(i) +
+              ' 위에서 ' +
+              order +
+              '번째 ' +
+              (c.up ? labels[c.t] : top ? '뒤집기' : '숨은 카드'),
+          );
+          t.title = c.up
+            ? order > 1
+              ? '위의 카드와 함께 ' + order + '장 이동'
+              : '한 장 이동'
+            : top
+              ? '눌러서 뒤집기'
+              : '위의 카드를 먼저 옮기세요.';
+          t.setAttribute('aria-pressed', String(picked));
+          t.disabled = finished();
+          return t;
+        }
+        function renderCards() {
+          const focus =
+            root.contains(document.activeElement) && document.activeElement.matches(':focus-visible')
+              ? document.activeElement
+              : null;
+          const pos = focus?.closest('[data-dest]')?.dataset.dest,
+            rank = focus?.dataset.order;
+          board.replaceChildren();
+          slots.replaceChildren();
+          let open = 0,
+            held = 0;
+          const done = finished();
+          for (const [i, a] of s.b.entries()) {
+            const lane = i < 10,
+              d = document.createElement('div');
+            d.dataset.dest = i;
+            d.dataset.lane = i;
+            const complete = lane && a.length === g.cfg.cap && a.every((c) => c.t === a[0].t);
+            d.className = lane ? 'column' : a.length ? 'slot has' : 'slot';
+            if (complete) d.classList.add('done');
+            if (lane && !complete && remaining() === 0 && a.length === g.cfg.cap) d.classList.add('mixed');
+            if (selection && fits(selection.a, i, selection.k)) d.classList.add('legal');
+            if (tip && (tip.a === i || tip.z === i)) d.classList.add('advice');
+            if (lane) {
+              const number = document.createElement('button');
+              number.type = 'button';
+              number.className = 'num';
+              number.textContent = i + 1;
+              number.setAttribute('aria-label', placeName(i) + '에 놓기');
+              number.disabled = done;
+              d.append(number);
+            }
+            for (let j = a.length - 1; j >= 0; j--) d.append(card(a[j], i, j));
+            if (lane) {
+              const cap = limit(i);
+              open += cap - a.length;
+              held += g.cfg.cap - cap;
+              for (let j = a.length; j < g.cfg.cap; j++) {
+                const reserved = j >= cap;
+                const gap = document.createElement(reserved ? 'span' : 'button');
+                gap.className = 'empty ' + (reserved ? 'reserved' : 'space');
+                gap.textContent = reserved ? '대기' : '빈칸';
+                if (reserved) {
+                  gap.dataset.reserve = 'true';
+                  gap.title = '대기 카드가 들어오는 자리';
+                } else {
+                  gap.type = 'button';
+                  gap.setAttribute('aria-label', placeName(i) + ' 빈칸에 놓기');
+                }
+                d.append(gap);
+              }
+            } else if (!a.length) {
+              const socket = document.createElement('button');
+              socket.type = 'button';
+              socket.className = 'spot';
+              socket.textContent = i - 9;
+              socket.disabled = done;
+              socket.setAttribute('aria-label', '빈 ' + placeName(i));
+              d.append(socket);
+            }
+            (lane ? board : slots).appendChild(d);
+          }
+          $('.openCount').textContent = '빈칸 ' + open;
+          $('.lockLegend').hidden = !current;
+          $('.lockCount').textContent = '대기 전용 ' + held;
+          $('.tray small').textContent = 5 - s.b.slice(10).filter((a) => !a.length).length + ' / 5칸 사용';
+          if (pos !== undefined) {
+            const d = root.querySelector('[data-dest="' + pos + '"]');
+            (d.querySelector('[data-order="' + rank + '"]') || d.querySelector('.tile,.spot,.num'))?.focus({
+              preventScroll: true,
+            });
+          }
+        }
+        function paint() {
+          const done = finished(),
+            count = rule.completed(s.b, g.cfg),
+            left = remaining();
+          root.dataset.finished = done ? 'yes' : 'no';
+          $('.score').innerHTML = count + '<small> / 10줄</small>';
+          root.querySelectorAll('.track i').forEach((item, i) => item.classList.toggle('on', i < count));
+          $('.supply strong').textContent = left ? '대기 ' + left + '장' : '공급 완료';
+          $('.preview').innerHTML = left ? '다음 <b>' + symbols[g.queue[s.used].t] + '</b>' : '';
+          $('.capacity').textContent = '열당 ' + g.cfg.cap + '장';
+          for (const opt of target.options) {
+            const i = +opt.value;
+            opt.disabled = opt.value !== 'auto' && (!left || s.b[i].length >= limit(i, 1));
+          }
+          if (target.selectedOptions[0]?.disabled) target.value = 'auto';
+          target.disabled = one.disabled = ten.disabled = done || !left;
+          one.classList.toggle('advice', !!tip?.add);
+          undo.disabled = !history.length;
+          hint.disabled = done;
+          $('.tools small').textContent = '이동 ' + s.moves + ' · 뒤집기 ' + s.flips + ' · 힌트 ' + hints;
+          renderCards();
+          status();
+          refreshTop();
+        }
+        function remember() {
+          history.push(clone(s));
+          if (history.length > 500) history.shift();
+          selection = tip = null;
+        }
+        function commit() {
+          rule.revealDone(s.b, g.cfg);
+          paint();
+        }
+        function clear() {
+          selection = tip = null;
+          paint();
+        }
+        function refuse(text) {
+          selection = tip = null;
+          paint();
+          speak(text, 'warn');
+        }
+        function flip(a) {
+          if (finished() || !s.b[a].length || s.b[a].at(-1).up) return;
+          remember();
+          rule.flip(s.b, a);
+          s.flips++;
+          commit();
+          if (exposed() < 0)
+            speak(placeName(a) + '에서 ' + symbols[s.b[a].at(-1).t] + ' 카드가 나왔어요.', 'done');
+        }
+        function move(a, z, k) {
+          if (finished()) return;
+          if (!fits(a, z, k)) {
+            refuse(
+              z >= 10
+                ? k > 1
+                  ? '보관함은 한 칸에 한 장만 넣을 수 있어요.'
+                  : '이미 사용 중인 보관함이에요.'
+                : s.b[z].length === limit(z) && limit(z) < g.cfg.cap
+                  ? '대기 전용 자리에는 직접 놓을 수 없어요.'
+                  : '선택한 카드를 놓을 빈칸이 부족해요.',
+            );
+            return;
+          }
+          remember();
+          rule.move(s.b, g.cfg, a, z, k);
+          s.moves++;
+          if (a < 10 && z >= 10) s.buffers++;
+          commit();
+        }
+        function tap(i, j) {
+          if (selection && selection.a !== i) {
+            move(selection.a, i, selection.k);
+            return;
+          }
+          if (j === null) {
+            clear();
+            return;
+          }
+          const lane = s.b[i],
+            k = lane.length - j;
+          if (!lane[j].up) {
+            if (k === 1) {
+              flip(i);
+              return;
+            }
+            refuse('이 ? 위의 카드 ' + (k - 1) + '장을 먼저 옮겨 주세요.');
+            return;
+          }
+          if (lane.slice(j).some((c) => !c.up)) {
+            refuse('물음표가 포함된 묶음은 옮길 수 없어요.');
+            return;
+          }
+          selection = selection?.a === i && selection.k === k ? null : { a: i, k };
+          tip = null;
+          paint();
+        }
+        function add(howMany) {
+          if (!remaining() || finished()) return;
+          const destination = howMany === 1 ? target.value : 'auto';
+          remember();
+          let added = 0;
+          while (added < howMany && remaining()) {
+            const z = rule.addCard(s.b, g, s.used, destination);
+            if (z < 0) break;
+            s.used++;
+            added++;
+          }
+          if (!added) {
+            history.pop();
+            refuse('이 열에 카드를 받을 수 없어요.');
+            return;
+          }
+          commit();
+          if (remaining() && exposed() < 0)
+            speak(added + '장을 받았어요. 대기 카드가 ' + remaining() + '장 남았어요.');
+        }
+        function giveHint() {
+          if (finished()) return;
+          selection = tip = null;
+          hints++;
+          const m = rule.hint(s.b, g, s.used);
+          const q = exposed();
+          let text;
+          if (m?.add) {
+            target.value = 'auto';
+            tip = m;
+            text = '+1장을 눌러 ' + placeName(m.z) + '에 카드를 받으세요.';
+          } else if (m && s.b[m.a].length && !s.b[m.a].at(-1).up) {
+            tip = { a: m.a };
+            text = placeName(m.a) + ' 맨 위의 ?를 누르세요.';
+          } else if (m && fits(m.a, m.z, m.k)) {
+            tip = m;
+            text = placeName(m.a) + '에서 ' + placeName(m.z) + '으로 ' + m.k + '장 옮겨 보세요.';
+          } else if (q >= 0) {
+            tip = { a: q };
+            text = placeName(q) + '의 ?를 먼저 뒤집어 보세요.';
+          } else {
+            const slot = s.b.findIndex((a, i) => i >= 10 && !a.length);
+            const top = (i) => s.b[i].at(-1);
+            outer: for (const a of [10, 11, 12, 13, 14, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+              if (!top(a)?.up) continue;
+              if (a < 10 && s.b[a].every((c) => c.t === top(a).t)) continue;
+              for (let z = 0; z < 10; z++) {
+                if (fits(a, z, 1) && top(z)?.up && top(z).t === top(a).t) {
+                  tip = { a, z };
+                  break outer;
+                }
+              }
+            }
+            if (!tip && slot >= 0) {
+              const a = s.b.findIndex(
+                (lane, i) =>
+                  i < 10 &&
+                  lane.length > 1 &&
+                  lane.at(-1).up &&
+                  (!lane.at(-2).up || lane.at(-1).t !== lane.at(-2).t),
+              );
+              if (a >= 0) tip = { a, z: slot };
+            }
+            text = tip
+              ? '추천 이동 · ' +
+                placeName(tip.a) +
+                '에서 ' +
+                placeName(tip.z) +
+                '으로 맨 위 한 장을 옮겨 보세요.'
+              : remaining()
+                ? '대기 카드를 받거나 한 수 되돌려 보세요.'
+                : '한 수 되돌리거나 보관한 카드와 같은 그림이 있는 열을 살펴보세요.';
+          }
+          paint();
+          speak(text, 'attention');
+        }
+        one.onclick = () => add(1);
+        ten.onclick = () => add(10);
+        undo.onclick = () => {
+          if (!history.length) return;
+          s = history.pop();
+          selection = tip = null;
+          paint();
+        };
+        again.onclick = start;
+        hint.onclick = giveHint;
+        const cancelDrag = connectSortKingCards(areas, {
+          board: () => s.b,
+          finished,
+          allowed: fits,
+          selected: () => !!selection,
+          move,
+          flip,
+          tap,
+          clear,
+          reserved: () => refuse('대기 자리는 카드를 받으면 열려요. 초록색 빈칸으로 옮겨 주세요.'),
+          icon: (i) => symbols[i],
+          color: (i) => colors[i],
+          dragging: (k) => speak(k + '장 이동 중 · 초록색 테두리 안에 놓으세요.'),
+        });
+        start();
+        return { start, remaining, add, clear };
+      }
+      old = player('old', oldRules);
+      trial = player('trial', newRules);
+      function reset() {
+        old.start();
+        trial.start();
+        for (const value of ['mixed', 'prep'])
+          el(value).setAttribute('aria-pressed', String(mode === value));
+        el('footnote').textContent =
+          mode === 'prep'
+            ? '미리 정렬 · 각 버전에서 대기 카드를 받기 직전부터 시작해요.'
+            : '처음부터 · 섞인 카드에서 시작해요. 열을 같은 그림으로 가득 채우세요.';
+      }
+      el('both').onclick = () => {
+        old.add(10);
+        trial.add(10);
+      };
+      el('stages').onchange = (e) => {
+        stage = Number(e.target.value);
+        reset();
+      };
+      el('reset').onclick = reset;
+      for (const value of ['prep', 'mixed'])
+        el(value).onclick = () => {
+          if (mode !== value) {
+            mode = value;
+            reset();
+          }
+        };
+      el('guide').addEventListener('click', (e) => {
+        if (e.target === el('guide')) el('guide').close();
+      });
+      el('help').onclick = () => el('guide').showModal();
+      el('close').onclick = () => el('guide').close();
+      refreshTop();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1616 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>SortKing · 플레이 분석</title>
+    <style>
+      :root {
+        --ink: #172f2b;
+        --muted: #61746f;
+        --bg: #f4f6f2;
+        --paper: white;
+        --line: #dde5df;
+        --green: #13795d;
+        --mint: #e2f4eb;
+        --ochre: #935611;
+        --yellow: #f2b458;
+        --slate: #708fbd;
+        --fog: #d6dfdd;
+        --soft: #f7f9f7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          14px/1.52 -apple-system,
+          BlinkMacSystemFont,
+          'Pretendard',
+          'Apple SD Gothic Neo',
+          'Noto Sans CJK KR',
+          'Malgun Gothic',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        word-break: keep-all;
+        letter-spacing: -0.02em;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      select,
+      input,
+      a.action {
+        font: inherit;
+        color: inherit;
+        letter-spacing: inherit;
+      }
+      button,
+      select,
+      a.action {
+        display: inline-flex;
+        gap: 7px;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        white-space: nowrap;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 9px;
+        padding: 0 13px;
+        min-height: 39px;
+        font-size: 13px;
+        font-weight: 650;
+        text-decoration: none;
+        transition:
+          background 0.16s,
+          border-color 0.16s;
+      }
+      button:hover,
+      select:hover,
+      a.action:hover {
+        border-color: #98b6a9;
+        background: #f1f8f5;
+      }
+      :focus-visible {
+        outline: 3px solid #48ad90;
+        outline-offset: 3px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.primary {
+        color: #fff;
+        border-color: var(--ink);
+        background: var(--ink);
+      }
+      button.primary:hover {
+        background: #285346;
+      }
+      button svg,
+      .action svg,
+      .icon svg {
+        width: 17px;
+        height: 17px;
+        flex: none;
+        stroke-width: 1.8;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 30px;
+        line-height: 1.34;
+        letter-spacing: -0.055em;
+      }
+      h2 {
+        font-size: 18px;
+        line-height: 1.4;
+        letter-spacing: -0.04em;
+      }
+      small,
+      .muted {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .wrap {
+        width: min(1184px, calc(100% - 84px));
+        margin: auto;
+      }
+      header {
+        background: #fff;
+        border-bottom: 1px solid var(--line);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .top {
+        height: 74px;
+      }
+      .identity,
+      .options,
+      .brand,
+      .group,
+      .legend,
+      .tag,
+      .total-label {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .identity {
+        gap: 18px;
+      }
+      .brand {
+        font:
+          800 23px/1 Arial,
+          sans-serif;
+        letter-spacing: -1.3px;
+      }
+      .brand svg {
+        width: 39px;
+        height: 41px;
+      }
+      .section {
+        padding-left: 18px;
+        border-left: 1px solid var(--line);
+        font-weight: 650;
+        font-size: 14px;
+        color: #536761;
+      }
+      .tag {
+        padding: 5px 11px;
+        border-radius: 25px;
+        background: var(--mint);
+        color: #196b54;
+        font-size: 12px;
+        gap: 6px;
+        font-weight: 700;
+      }
+      .tag:before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .tag.demo {
+        color: #925412;
+        background: #fff0d5;
+      }
+      header button,
+      header a.action {
+        font-weight: 600;
+        font-size: 12px;
+        min-height: 34px;
+      }
+      main {
+        padding: 35px 0 38px;
+      }
+      .title {
+        margin-bottom: 22px;
+      }
+      #range {
+        color: var(--muted);
+        font-size: 13px;
+        margin-top: 6px;
+      }
+      #note {
+        color: #7c5521;
+      }
+      .period {
+        display: flex;
+        border: 1px solid #dce3df;
+        background: #e9eeea;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+      }
+      .period button {
+        border: 1px solid transparent;
+        background: transparent;
+        min-height: 32px;
+        color: #65766f;
+        border-radius: 7px;
+        padding: 0 15px;
+      }
+      .period button[aria-pressed='true'] {
+        background: #fff;
+        border-color: #e2e7e3;
+        box-shadow: 0 1px 3px #18382b0a;
+        color: var(--ink);
+      }
+      .period button:hover {
+        color: var(--green);
+      }
+      .panel {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        box-shadow: 0 2px 4px #123b2b03;
+        min-width: 0;
+      }
+      #metrics {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 15px;
+      }
+      .metric {
+        padding: 19px 21px 18px;
+      }
+      .metric .row {
+        font-weight: 600;
+        color: #465e56;
+      }
+      .metric .value {
+        margin: 5px 0 4px;
+        font:
+          700 33px/1.22 Arial,
+          sans-serif;
+        letter-spacing: -1.5px;
+      }
+      .value span {
+        font-size: 23px;
+        letter-spacing: -0.05em;
+        margin-left: 2px;
+      }
+      .icon {
+        height: 32px;
+        width: 32px;
+        background: #e5f4ed;
+        display: inline-grid;
+        place-items: center;
+        border-radius: 10px;
+        color: #147858;
+        flex: none;
+      }
+      .metric:nth-child(2) .icon {
+        background: #e6effc;
+        color: #526fa1;
+      }
+      .metric:nth-child(3) .icon {
+        background: #fff0d5;
+        color: #925412;
+      }
+      .metric:nth-child(4) .icon {
+        background: #eeeafa;
+        color: #7a65a9;
+      }
+      .charts {
+        display: grid;
+        grid-template-columns: minmax(0, 1.66fr) minmax(380px, 1fr);
+        gap: 15px;
+        margin-top: 16px;
+      }
+      .plot {
+        padding: 22px 23px 18px;
+      }
+      .legend {
+        gap: 16px;
+        color: #576c64;
+        font-size: 12px;
+      }
+      .legend span,
+      .legend-label {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .dot {
+        width: 9px;
+        height: 9px;
+        flex: none;
+        border-radius: 3px;
+        display: inline-block;
+      }
+      #trend {
+        position: relative;
+        min-height: 208px;
+        margin-top: 16px;
+      }
+      #trend svg {
+        width: 100%;
+        height: 214px;
+        display: block;
+        overflow: visible;
+      }
+      #tip {
+        position: absolute;
+        border-radius: 9px;
+        pointer-events: none;
+        top: 5px;
+        padding: 10px 13px;
+        background: var(--ink);
+        color: #fff;
+        box-shadow: 0 5px 20px #16352e14;
+        font-size: 12px;
+        white-space: pre-line;
+        line-height: 1.8;
+      }
+      .chart-area {
+        margin-top: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 22px;
+        min-height: 210px;
+      }
+      .ring {
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        flex: none;
+        width: 43%;
+        aspect-ratio: 1;
+        margin: auto;
+      }
+      .hole {
+        width: 75%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+      }
+      .hole b {
+        font: 700 27px Arial;
+        letter-spacing: -1px;
+        margin-bottom: 2px;
+      }
+      #distribution {
+        flex: 1;
+        min-width: 0;
+      }
+      .item {
+        display: grid;
+        align-items: center;
+        grid-template-columns: 1fr auto 50px;
+        gap: 7px;
+        border-top: 1px solid #edf1ee;
+        font-size: 13px;
+        padding: 11px 0;
+        white-space: nowrap;
+      }
+      .item:first-child {
+        border: 0;
+      }
+      .item small {
+        text-align: right;
+      }
+      .table {
+        margin-top: 16px;
+        overflow: hidden;
+      }
+      .table-head {
+        padding: 20px 23px 15px;
+      }
+      .table-head select {
+        min-height: 34px;
+        font-size: 12px;
+      }
+      .callout {
+        margin: 0 23px 17px;
+        background: #edf6f0;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border-radius: 10px;
+        color: #215b48;
+        font-size: 13px;
+        padding: 12px 14px;
+      }
+      .callout .icon {
+        background: #d5eddf;
+        width: 26px;
+        height: 26px;
+        border-radius: 8px;
+      }
+      .scroller {
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        min-width: 870px;
+        border-collapse: collapse;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 13px 14px;
+        border-top: 1px solid #e7ede9;
+      }
+      th {
+        background: var(--soft);
+        font-weight: 600;
+        color: #61736b;
+        font-size: 12px;
+      }
+      td {
+        font-size: 13px;
+      }
+      th:first-child,
+      td:first-child {
+        padding-left: 24px;
+        text-align: left;
+      }
+      td:first-child {
+        font-weight: 650;
+      }
+      th:last-child,
+      td:last-child {
+        padding-right: 23px;
+      }
+      tr:hover td {
+        background: #f9fbfa;
+      }
+      .stage-n {
+        color: #667b72;
+        padding-right: 5px;
+        font-size: 11px;
+        letter-spacing: 0.03em;
+      }
+      .barcell {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+      .barcell b {
+        width: 52px;
+        font-weight: 650;
+      }
+      .rail {
+        display: inline-block;
+        background: #e9efeb;
+        width: 88px;
+        height: 7px;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .rail span {
+        display: block;
+        background: var(--green);
+        height: 100%;
+        border-radius: 8px;
+      }
+      .pager {
+        padding: 13px 22px;
+        border-top: 1px solid var(--line);
+      }
+      .pager button {
+        padding: 0 12px;
+        min-height: 31px;
+      }
+      .pager b {
+        font-weight: 600;
+        font-size: 12px;
+      }
+      #empty {
+        margin-bottom: 15px;
+        padding: 18px 22px;
+        border: 1px solid #bcdbcc;
+        background: #edfaf4;
+        font-size: 13px;
+      }
+      #empty h2 {
+        font-size: 16px;
+        margin-bottom: 4px;
+      }
+      #empty a {
+        color: #11694d;
+        font-weight: 700;
+      }
+      details.explain {
+        margin: 20px 3px 0;
+        line-height: 1.85;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .explain summary {
+        cursor: pointer;
+        width: fit-content;
+        font-weight: 650;
+      }
+      .explain p {
+        margin: 6px 0;
+      }
+      #gate {
+        max-width: 472px;
+        margin: 8vh auto 0;
+        padding: 32px;
+      }
+      #gate h1 {
+        font-size: 26px;
+        margin-top: 15px;
+      }
+      #gate p {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 11px 0 23px;
+      }
+      #gate label {
+        font-weight: 650;
+        font-size: 13px;
+      }
+      #gate input {
+        width: 100%;
+        border: 1px solid #cfd9d3;
+        border-radius: 9px;
+        margin: 7px 0 12px;
+        padding: 13px;
+      }
+      #gate button {
+        width: 100%;
+        min-height: 46px;
+      }
+      #gate #demoBtn {
+        margin-top: 9px;
+      }
+      #error {
+        color: #923820;
+        background: #fff0e9;
+        padding: 12px 16px;
+        max-width: 580px;
+        border-radius: 10px;
+        margin: 0 auto 20px;
+      }
+      @media (max-width: 1050px) {
+        .wrap {
+          width: calc(100% - 46px);
+        }
+        .charts {
+          grid-template-columns: minmax(0, 1.45fr) minmax(334px, 1fr);
+        }
+        .metric {
+          padding: 17px;
+        }
+        .metric .value {
+          font-size: 30px;
+        }
+        .plot {
+          padding: 18px;
+        }
+        .chart-area {
+          gap: 13px;
+        }
+        .ring {
+          width: 39%;
+        }
+        .item {
+          gap: 4px;
+        }
+        .hole b {
+          font-size: 22px;
+        }
+      }
+      @media (max-width: 880px) {
+        .charts {
+          grid-template-columns: 1fr;
+        }
+        .chart-area {
+          justify-content: center;
+          gap: 40px;
+          min-height: 175px;
+        }
+        .ring {
+          width: 174px;
+          margin: 0;
+        }
+        #distribution {
+          max-width: 310px;
+        }
+        .title {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 18px;
+        }
+        #metrics {
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+      }
+      @media (max-width: 570px) {
+        .wrap {
+          width: calc(100% - 28px);
+        }
+        .top {
+          height: 61px;
+        }
+        .identity,
+        .brand,
+        .options {
+          gap: 7px;
+        }
+        .section {
+          display: none;
+        }
+        .brand {
+          font-size: 20px;
+        }
+        .brand svg {
+          width: 30px;
+        }
+        .tag {
+          padding: 4px 8px;
+          font-size: 11px;
+        }
+        .top button {
+          padding: 0 8px;
+          font-size: 11px;
+        }
+        .top a.action {
+          display: none;
+        }
+        main {
+          padding-top: 22px;
+        }
+        h1 {
+          font-size: 24px;
+        }
+        h2 {
+          font-size: 16px;
+        }
+        #range {
+          font-size: 12px;
+        }
+        .title {
+          margin-bottom: 14px;
+          gap: 14px;
+        }
+        .title .options {
+          width: 100%;
+          gap: 6px;
+        }
+        .period {
+          flex: 1;
+          gap: 0;
+        }
+        .period button {
+          flex: 1;
+          min-width: 0;
+          padding: 0 6px;
+          font-size: 12px;
+        }
+        .title .options > button {
+          padding: 0 10px;
+          font-size: 12px;
+        }
+        #metrics {
+          gap: 9px;
+        }
+        .metric {
+          padding: 13px;
+        }
+        .metric .row {
+          font-size: 12px;
+          gap: 3px;
+        }
+        .metric .value {
+          font-size: 26px;
+        }
+        .metric small {
+          font-size: 11px;
+        }
+        .icon {
+          width: 25px;
+          height: 25px;
+          border-radius: 8px;
+        }
+        .icon svg {
+          width: 15px;
+          height: 15px;
+        }
+        .charts {
+          margin-top: 10px;
+          gap: 10px;
+        }
+        .plot {
+          padding: 16px 14px;
+        }
+        .legend {
+          gap: 9px;
+          font-size: 11px;
+        }
+        .legend span {
+          gap: 5px;
+        }
+        .chart-area {
+          gap: 16px;
+          min-height: 150px;
+        }
+        .ring {
+          width: 40%;
+        }
+        .hole b {
+          font-size: 20px;
+        }
+        .item {
+          font-size: 12px;
+          padding: 9px 0;
+          grid-template-columns: 1fr auto 45px;
+          gap: 3px;
+        }
+        .legend-label {
+          gap: 5px;
+        }
+        .item small {
+          font-size: 11px;
+        }
+        .table {
+          margin-top: 10px;
+        }
+        .table-head {
+          padding: 15px;
+        }
+        .callout {
+          margin: 0 14px 14px;
+          padding: 10px;
+          align-items: flex-start;
+          font-size: 12px;
+        }
+        .pager {
+          padding: 12px 14px;
+        }
+        .table-head select {
+          padding: 0 7px;
+        }
+        th:first-child,
+        td:first-child {
+          position: sticky;
+          left: 0;
+          padding-left: 14px;
+          background: #f4f8f6;
+          border-right: 1px solid var(--line);
+        }
+        #gate {
+          padding: 22px;
+          margin-top: 3vh;
+        }
+        .explain {
+          padding: 0 4px;
+        }
+      }
+      @media (max-width: 365px) {
+        .refresh-label {
+          display: none;
+        }
+        .chart-area {
+          gap: 10px;
+        }
+        .ring {
+          width: 34%;
+        }
+        .hole small {
+          font-size: 10px;
+        }
+        .legend {
+          gap: 6px;
+        }
+        .metric {
+          padding: 10px;
+        }
+        .metric .value {
+          font-size: 24px;
+        }
+      }
+      #draw-report {
+        margin-top: 16px;
+        padding: 20px 22px;
+      }
+      .draw-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 15px 0;
+      }
+      .draw-kpis > div {
+        padding: 14px 18px;
+        border-radius: 11px;
+        color: #315848;
+        background: #eff7f2;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .draw-kpis b {
+        display: block;
+        font-size: 22px;
+        color: #175b46;
+        margin: 4px 0;
+      }
+      #draw-report p {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      @media (max-width: 680px) {
+        .draw-kpis {
+          grid-template-columns: 1fr;
+          gap: 7px;
+        }
+        .draw-kpis > div {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          padding: 10px 13px;
+        }
+        .draw-kpis b {
+          grid-column: 2;
+          grid-row: 1/3;
+          align-self: center;
+          font-size: 19px;
+        }
+        .draw-kpis small {
+          grid-column: 1;
+        }
+        #draw-report {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap top row">
+        <div class="identity">
+          <div class="brand">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" fill="none" aria-hidden="true">
+              <rect
+                x="1.5"
+                y="9"
+                width="23"
+                height="30"
+                rx="5"
+                fill="#f1b752"
+                transform="rotate(-12 1.5 9)"
+              />
+              <rect
+                x="11"
+                y="3"
+                width="24"
+                height="32"
+                rx="5"
+                fill="#116c53"
+                stroke="white"
+                stroke-width="2"
+                transform="rotate(10 11 3)"
+              />
+              <path d="M20 12l4 8-6 6-4-8z" fill="#ddf7ea" />
+            </svg>
+            SortKing
+          </div>
+          <span class="section">플레이 분석</span>
+        </div>
+        <div class="options">
+          <span class="tag" id="source">관리자</span>
+          <a id="goGame" class="action" href="/game" target="_blank" rel="noopener">게임 열기 ↗</a>
+          <button id="lock" hidden>잠그기</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div role="alert" id="error" hidden></div>
+      <form id="gate" class="panel" autocomplete="off">
+        <span class="icon" data-icon="lock"></span>
+        <h1>플레이 기록 확인</h1>
+        <p>
+          실습 서버를 실행한 터미널에서 ADMIN KEY 값을 복사해 붙여 넣으세요. 키는 이 화면을 보는 동안에만
+          사용해요.
+        </p>
+        <label for="key">관리자 키</label>
+        <input
+          type="password"
+          id="key"
+          placeholder="이곳에 관리자 키를 붙여 넣으세요"
+          required
+          autocomplete="off"
+        />
+        <button class="primary" type="submit">서버 기록 불러오기</button>
+        <button type="button" id="demoBtn">예시 데이터로 둘러보기</button>
+      </form>
+      <div id="report" hidden>
+        <div class="title row">
+          <div>
+            <h1>스테이지 리포트 <small>v0.3</small></h1>
+            <p id="range">
+              <span id="dates"></span>
+              <span id="note" hidden>· 화면 확인용 가상 수치</span>
+            </p>
+          </div>
+          <div class="options">
+            <div class="period" role="group" aria-label="조회 기간">
+              <button data-days="7" aria-pressed="true">7일</button>
+              <button data-days="14" aria-pressed="false">14일</button>
+              <button data-days="30" aria-pressed="false">30일</button>
+            </div>
+            <button id="refresh">
+              <span data-icon="refresh"></span>
+              <span class="refresh-label">새로고침</span>
+            </button>
+            <button class="primary" id="csv">
+              <span data-icon="download"></span>
+              CSV 저장
+            </button>
+          </div>
+        </div>
+        <div id="empty" class="panel" hidden>
+          <h2>아직 기록된 시도가 없어요</h2>
+          <p>
+            <a href="/game" target="_blank" rel="noopener">게임 열기 ↗</a>
+            에서 플레이 분석에 참여하고 스테이지의 ‘+1장’을 눌러 보세요. ‘다시 시작’을 확인한 뒤 이 화면을
+            새로고침하면 결과를 볼 수 있어요.
+          </p>
+        </div>
+        <section id="metrics" aria-label="주요 지표"></section>
+        <section id="draw-report" class="panel">
+          <div class="row">
+            <h2>카드 조작</h2>
+            <small id="ended-count"></small>
+          </div>
+          <div class="draw-kpis">
+            <div>보관함을 사용한 시도<b id="buffer-attempts"></b><small id="buffer-moves"></small></div>
+            <div>+10장을 사용한 시도<b id="batch-attempts"></b><small id="batch-presses"></small></div>
+            <div>
+              +10장으로 끝난 클리어<b id="batch-clears"></b><small>마지막 조작이 +10장인 경우</small>
+            </div>
+          </div>
+          <p>종료된 시도만 집계합니다. 보관함에 카드를 넣은 뒤 되돌려도 사용 횟수에 포함해요.</p>
+        </section>
+        <div class="charts">
+          <section class="panel plot">
+            <div class="row">
+              <h2>일별 플레이 추이</h2>
+              <div class="legend">
+                <span>
+                  <i class="dot" style="background: var(--green)"></i>
+                  시도
+                </span>
+                <span>
+                  <i class="dot" style="background: var(--yellow)"></i>
+                  클리어
+                </span>
+              </div>
+            </div>
+            <div id="trend">
+              <svg id="line" aria-label="시도와 클리어 횟수" role="img"></svg>
+              <div id="tip" hidden></div>
+            </div>
+          </section>
+          <section class="panel plot">
+            <div class="row">
+              <h2>시도 결과</h2>
+              <small>전체 시도 기준</small>
+            </div>
+            <div class="chart-area">
+              <div class="ring" id="ring" aria-hidden="true">
+                <div class="hole">
+                  <b id="total"></b>
+                  <small>전체 시도</small>
+                </div>
+              </div>
+              <div id="distribution"></div>
+            </div>
+          </section>
+        </div>
+        <section class="panel table">
+          <div class="row table-head">
+            <h2>스테이지별 상세</h2>
+            <select id="sort" aria-label="스테이지 정렬">
+              <option value="stage">스테이지 순</option>
+              <option value="clear_rate">클리어율 낮은 순</option>
+              <option value="attempts">시도 많은 순</option>
+              <option value="restarts">재시작 많은 순</option>
+            </select>
+          </div>
+          <div class="callout">
+            <span class="icon" data-icon="bulb"></span>
+            <span id="insight"></span>
+          </div>
+          <div class="scroller" role="region" aria-label="스테이지별 통계 표" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th>스테이지</th>
+                  <th>브라우저</th>
+                  <th>시도</th>
+                  <th>클리어</th>
+                  <th>클리어율</th>
+                  <th>재시작</th>
+                  <th>전환</th>
+                  <th>미종료</th>
+                  <th>평균 클리어 시간</th>
+                  <th>평균 힌트</th>
+                  <th>보관함 사용 시도</th>
+                  <th>+10장 사용 시도</th>
+                  <th>+10장 완료</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="row pager">
+            <small id="count"></small>
+            <div class="group" id="pages">
+              <button id="before">이전</button>
+              <b id="page"></b>
+              <button id="next">다음</button>
+            </div>
+          </div>
+        </section>
+        <details class="explain">
+          <summary>숫자를 어떻게 해석하나요?</summary>
+          <p>
+            스테이지에서 분석 참여 후 카드 추가·이동·뒤집기에 처음 성공하면 시도 1건으로 셉니다. KST 기준
+            시작 요청이 서버에 도착한 날짜로 묶어요. 한 사람이 여러 브라우저를 쓰거나 여러 사람이 한
+            브라우저를 쓸 수 있어요.
+          </p>
+          <p>
+            클리어율은 미종료를 포함한 전체 시도 중 클리어 비율입니다. 전환은 다른 스테이지 또는 모드를
+            선택한 경우입니다. 미종료는 결과가 도착하지 않은 상태로, 플레이 중이거나 창을 닫았거나 전송이
+            지연된 경우가 포함됩니다.
+          </p>
+          <p>
+            평균 시간과 힌트는 클리어한 시도만 대상으로 첫 측정 조작 이후의 게임 타이머와 힌트 수를 씁니다.
+            재참여는 조회 기간 중 2일 이상 플레이한 브라우저 수입니다. 참여 해제와 만료로 과거 집계가 달라질
+            수 있어요.
+          </p>
+          <p>
+            점검 후보는 5회 이상 시도한 스테이지 중 클리어율이 가장 낮은 곳입니다. 실제 난이도와 원인은
+            플레이 관찰이나 피드백으로 확인해야 합니다.
+          </p>
+        </details>
+      </div>
+    </main>
+    <script>
+      'use strict';
+      const el = (id) => document.getElementById(id);
+      const offline =
+        location.protocol === 'file:' || location.protocol === 'blob:' || location.protocol === 'data:';
+      let preview = offline || new URLSearchParams(location.search).get('demo') === '1';
+      let key = '',
+        days = 7,
+        data = null,
+        page = 0,
+        revision = 0;
+      const icons = {
+        users:
+          '<circle cx="9" cy="7" r="3.5"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6"/>',
+        cards:
+          '<rect x="9" y="3" width="12" height="16" rx="2"/><path d="M6 6l-2 .6A2 2 0 0 0 2.6 9l3 11a2 2 0 0 0 2.5 1.4L13 20M13 10l2 2 3-4"/>',
+        check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+        clock: '<circle cx="12" cy="13.5" r="8"/><path d="M10 2h4m-2 4V2m6 5 2-2m-8 5v4l3 2"/>',
+        download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
+        refresh: '<path d="M20 9a8.4 8.4 0 1 0-.5 7M20 4v5h-5"/>',
+        lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
+        bulb: '<path d="M9 17c0-4-4-4-4-8a7 7 0 1 1 14 0c0 4-4 4-4 8zm1 4h4"/>',
+      };
+      const icon = (name) =>
+        '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" style="display:block">' +
+        icons[name] +
+        '</svg>';
+      document
+        .querySelectorAll('[data-icon]')
+        .forEach((element) => (element.innerHTML = icon(element.dataset.icon)));
+      const fmt = (n) => Number(n).toLocaleString('ko-KR');
+      const rate = (n) => (n == null ? '—' : n.toFixed(1) + '%');
+      const time = (n) =>
+        n == null
+          ? '—'
+          : (Math.floor(Math.round(n) / 60) ? Math.floor(Math.round(n) / 60) + '분 ' : '') +
+            (Math.round(n) % 60) +
+            '초';
+      const pad = (n) => String(n).padStart(2, '0');
+      const round = (n) => Math.round(n * 10) / 10;
+      const stageName = (n) => '스테이지 ' + pad(n);
+      // Build a single deterministic, fictitious set for all three periods. No API writes.
+      function sample(period) {
+        let seed = 122201;
+        const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+        const date = (i) => new Date(Date.UTC(2026, 11, 22 - 29 + i)).toISOString().slice(0, 10);
+        let rows = [];
+        const volume = [
+          21, 28, 33, 38, 35, 29, 46, 41, 37, 48, 62, 49, 50, 59, 44, 53, 51, 67, 62, 63, 59, 76, 62, 68,
+          94, 81, 114, 102, 139, 123,
+        ];
+        for (let d = 0; d < 30; d++) {
+          for (let j = 0; j < volume[d]; j++) {
+            const stage = Math.floor(random() ** 1.25 * 12) + 1;
+            const clearRate = [0, 0.9, 0.84, 0.74, 0.78, 0.68, 0.66, 0.32, 0.63, 0.68, 0.66, 0.58, 0.5][
+              stage
+            ];
+            const r = random(),
+              miss = (r - clearRate) / (1 - clearRate);
+            const outcome =
+              r < clearRate ? 'clears' : miss < 0.55 ? 'restarts' : miss < 0.77 ? 'switches' : 'unfinished';
+            const browser = Math.floor(d * 5 + random() * 31);
+            const seconds = Math.round(24 + stage * 9 + random() * 65 + (stage === 7 ? 53 : 0));
+            const hints = Math.floor(random() * (stage === 7 ? 7 : stage / 3 + 1));
+            if (d >= 30 - period) rows.push({ day: date(d), stage, outcome, browser, seconds, hints });
+          }
+        }
+        function stats(items) {
+          const a = items.length,
+            count = (type) => items.filter((x) => x.outcome === type).length;
+          const clears = items.filter((x) => x.outcome === 'clears');
+          const avg = (name) =>
+            clears.length ? round(clears.reduce((s, x) => s + x[name], 0) / clears.length) : null;
+          return {
+            attempts: a,
+            visitors: new Set(items.map((x) => x.browser)).size,
+            clears: clears.length,
+            restarts: count('restarts'),
+            switches: count('switches'),
+            unfinished: count('unfinished'),
+            avg_clear_s: avg('seconds'),
+            avg_hints: avg('hints'),
+            clear_rate: a ? round((100 * clears.length) / a) : null,
+          };
+        }
+        const totals = stats(rows),
+          visits = new Map();
+        rows.forEach((x) => {
+          if (!visits.has(x.browser)) visits.set(x.browser, new Set());
+          visits.get(x.browser).add(x.day);
+        });
+        totals.returning = [...visits.values()].filter((x) => x.size >= 2).length;
+        const stages = Array.from({ length: 12 }, (_, i) => ({
+          stage: i + 1,
+          ...stats(rows.filter((x) => x.stage === i + 1)),
+        }));
+        const daily = volume.slice(-period).map((attempts, i) => {
+          const day = date(30 - period + i);
+          return {
+            day,
+            attempts,
+            clears: rows.filter((x) => x.day === day && x.outcome === 'clears').length,
+          };
+        });
+        return { totals, stages, daily, start: daily[0].day, end: daily.at(-1).day, days: period };
+      }
+      const results = [
+        ['clears', '클리어', '#13795d'],
+        ['restarts', '재시작', '#f2b458'],
+        ['switches', '전환', '#708fbd'],
+        ['unfinished', '미종료', '#d6dfdd'],
+      ];
+      function metrics(t) {
+        const content = [
+          ['참여 브라우저', 'users', fmt(t.visitors), '2일 이상 참여 ' + fmt(t.returning) + '개'],
+          ['시도 횟수', 'cards', fmt(t.attempts), '스테이지 ' + data.stages.length + '개에서 시작'],
+          [
+            '클리어율',
+            'check',
+            t.clear_rate === null ? '—' : t.clear_rate.toFixed(1) + '<span>%</span>',
+            '클리어 ' + fmt(t.clears) + '회 / 전체 ' + fmt(t.attempts) + '회',
+          ],
+          ['평균 클리어 시간', 'clock', time(t.avg_clear_s), '클리어한 시도 ' + fmt(t.clears) + '건 기준'],
+        ];
+        el('metrics').innerHTML = content
+          .map(
+            ([title, image, num, note]) =>
+              '<article class="panel metric"><div class="row">' +
+              title +
+              '<span class="icon">' +
+              icon(image) +
+              '</span></div><div class="value">' +
+              num +
+              '</div><small>' +
+              note +
+              '</small></article>',
+          )
+          .join('');
+        let fill = 0,
+          colors = [];
+        el('total').textContent = fmt(t.attempts);
+        el('distribution').innerHTML = results
+          .map(([name, label, color]) => {
+            const pct = t.attempts ? (100 * t[name]) / t.attempts : 0;
+            if (pct) colors.push(color + ' ' + fill + '% ' + (fill + pct) + '%');
+            fill += pct;
+            return (
+              '<div class="item"><span class="legend-label"><i class="dot" style="background:' +
+              color +
+              '"></i>' +
+              label +
+              '</span><b>' +
+              fmt(t[name]) +
+              '</b><small>' +
+              (t.attempts ? rate(pct) : '—') +
+              '</small></div>'
+            );
+          })
+          .join('');
+        el('ring').style.background = colors.length
+          ? 'conic-gradient(' + colors.join(',') + ')'
+          : '#edf1ee';
+      }
+      function trend() {
+        if (!data || el('report').hidden) return;
+        const svg = el('line'),
+          w = el('trend').clientWidth,
+          h = 214,
+          m = { l: 37, t: 10, b: 31, r: 20 };
+        const daily = data.daily,
+          last = daily.length - 1;
+        const max = Math.max(4, ...daily.map((x) => x.attempts));
+        const unit = 10 ** Math.floor(Math.log10(max / 4));
+        const step = Math.max(1, Math.ceil(Math.ceil(max / (4 * unit)) * unit));
+        const top = 4 * step,
+          base = h - m.b;
+        const X = (i) => m.l + ((w - m.l - m.r) * i) / last,
+          Y = (n) => base - ((base - m.t) * n) / top;
+        const marks = Math.max(2, Math.min(7, Math.floor(w / 55)));
+        const indices = new Set(
+          Array.from({ length: marks }, (_, i) => Math.round((i * last) / (marks - 1))),
+        );
+        svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+        let chart =
+          '<defs><linearGradient id="shading" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#218865" stop-opacity=".19"/><stop offset="1" stop-color="#218865" stop-opacity=".015"/></linearGradient></defs>';
+        const text = (x, y, words, anchor = 'middle') =>
+          '<text x="' +
+          x +
+          '" y="' +
+          y +
+          '" font-size="11" font-family="Arial,sans-serif" text-anchor="' +
+          anchor +
+          '" fill="#697d76">' +
+          words +
+          '</text>';
+        for (let i = 0; i <= 4; i++) {
+          const y = Y(i * step);
+          chart +=
+            '<path d="M' +
+            m.l +
+            ' ' +
+            y +
+            ' H' +
+            (w - m.r) +
+            '" fill="none" stroke="#dfe8e2" ' +
+            (i ? 'stroke-dasharray="4 4"' : '') +
+            '/>' +
+            text(m.l - 9, y + 4, fmt(i * step), 'end');
+        }
+        daily.forEach((row, i) => {
+          if (indices.has(i)) chart += text(X(i), h - 6, row.day.slice(5).replace('-', '/'));
+        });
+        for (const [name, color] of [
+          ['attempts', '#13795d'],
+          ['clears', '#e5a23b'],
+        ]) {
+          const path = daily.map((row, i) => (i ? 'L' : 'M') + X(i) + ' ' + Y(row[name])).join(' ');
+          if (name === 'attempts')
+            chart += '<path d="' + path + ' V' + base + ' H' + m.l + ' Z" fill="url(#shading)"/>';
+          chart +=
+            '<path d="' +
+            path +
+            '" fill="none" stroke="' +
+            color +
+            '" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>';
+          daily.forEach((row, i) => {
+            if (last < 15 || indices.has(i))
+              chart +=
+                '<circle cx="' +
+                X(i) +
+                '" cy="' +
+                Y(row[name]) +
+                '" r="3.7" fill="white" stroke="' +
+                color +
+                '" stroke-width="2.2"/>';
+          });
+        }
+        svg.innerHTML = chart;
+        svg.setAttribute(
+          'aria-label',
+          daily
+            .map((row) => row.day + ' 시도 ' + row.attempts + '회, 클리어 ' + row.clears + '회')
+            .join('. '),
+        );
+        const tip = el('tip');
+        tip.hidden = true;
+        svg.onpointermove = svg.onpointerdown = (ev) => {
+          const pos = ev.clientX - svg.getBoundingClientRect().left;
+          const i = Math.max(0, Math.min(last, Math.round(((pos - m.l) / (w - m.l - m.r)) * last)));
+          tip.textContent =
+            daily[i].day +
+            '\n시도  ' +
+            fmt(daily[i].attempts) +
+            '회\n클리어  ' +
+            fmt(daily[i].clears) +
+            '회';
+          tip.hidden = false;
+          tip.style.left =
+            Math.max(0, Math.min(w - tip.offsetWidth, X(i) + (i > last / 2 ? -tip.offsetWidth - 8 : 8))) +
+            'px';
+        };
+        svg.onpointerleave = () => (tip.hidden = true);
+      }
+      function table() {
+        const field = el('sort').value,
+          rows = data.stages
+            .slice()
+            .sort(
+              (a, b) =>
+                (a[field] - b[field]) * (field === 'attempts' || field === 'restarts' ? -1 : 1) ||
+                a.stage - b.stage,
+            );
+        const size = 8,
+          pages = Math.max(1, Math.ceil(rows.length / size)),
+          begin = page * size;
+        el('rows').innerHTML = rows
+          .slice(begin, begin + size)
+          .map(
+            (s) =>
+              '<tr><td><span class="stage-n">STAGE</span>' +
+              pad(s.stage) +
+              '</td><td>' +
+              fmt(s.visitors) +
+              '</td><td>' +
+              fmt(s.attempts) +
+              '</td><td>' +
+              fmt(s.clears) +
+              '</td>' +
+              '<td><div class="barcell"><span class="rail"><span style="width:' +
+              Number(s.clear_rate) +
+              '%"></span></span><b>' +
+              rate(s.clear_rate) +
+              '</b></div></td>' +
+              '<td>' +
+              fmt(s.restarts) +
+              '</td><td>' +
+              fmt(s.switches) +
+              '</td><td>' +
+              fmt(s.unfinished) +
+              '</td><td>' +
+              time(s.avg_clear_s) +
+              '</td><td>' +
+              (s.avg_hints === null ? '—' : s.avg_hints.toFixed(1) + '회') +
+              '</td><td>' +
+              (s.buffer_attempts ?? '—') +
+              '</td><td>' +
+              (s.batch_attempts ?? '—') +
+              '</td><td>' +
+              (s.batch_clears ?? '—') +
+              '</td></tr>',
+          )
+          .join('');
+        el('count').textContent = rows.length
+          ? '전체 ' +
+            rows.length +
+            '개 중 ' +
+            (begin + 1) +
+            '–' +
+            Math.min(rows.length, begin + size) +
+            '개'
+          : '표시할 스테이지가 없어요.';
+        el('pages').hidden = pages < 2;
+        el('page').textContent = page + 1 + ' / ' + pages;
+        el('before').disabled = page === 0;
+        el('next').disabled = page === pages - 1;
+      }
+      function render() {
+        el('gate').hidden = true;
+        el('report').hidden = false;
+        el('lock').hidden = offline;
+        el('lock').textContent = preview ? '서버 기록 보기' : '잠그기';
+        el('source').className = 'tag' + (preview ? ' demo' : '');
+        el('source').textContent = preview ? '예시 데이터' : '서버 기록';
+        el('note').hidden = !preview;
+        el('dates').textContent =
+          data.start.replaceAll('-', '.') + ' – ' + data.end.replaceAll('-', '.') + '  ·  KST';
+        el('empty').hidden = !!data.totals.attempts;
+        document
+          .querySelectorAll('[data-days]')
+          .forEach((b) =>
+            b.setAttribute('aria-pressed', Number(b.dataset.days) === days ? 'true' : 'false'),
+          );
+        el('csv').disabled = !data.stages.length;
+        el('refresh').hidden = preview;
+        el('draw-report').hidden = preview;
+        if (!preview) {
+          const t = data.totals,
+            ended = t.attempts - t.unfinished;
+          el('ended-count').textContent = '종료 ' + fmt(ended) + '건 기준';
+          el('buffer-attempts').textContent = fmt(t.buffer_attempts) + ' / ' + fmt(ended) + '건';
+          el('buffer-moves').textContent = '보관한 횟수 ' + fmt(t.buffer_moves) + '회';
+          el('batch-attempts').textContent = fmt(t.batch_attempts) + ' / ' + fmt(ended) + '건';
+          el('batch-presses').textContent = '일괄 추가 ' + fmt(t.batch_presses) + '회';
+          el('batch-clears').textContent = fmt(t.batch_clears) + ' / ' + fmt(t.clears) + '건';
+        }
+        metrics(data.totals);
+        trend();
+        const low = data.stages
+          .filter((s) => s.attempts >= 5)
+          .sort((a, b) => a.clear_rate - b.clear_rate || b.attempts - a.attempts)[0];
+        el('insight').textContent = low
+          ? (preview ? '예시 · ' : '') +
+            '시도 5회 이상인 곳 중 ' +
+            stageName(low.stage) +
+            '의 클리어율이 ' +
+            rate(low.clear_rate) +
+            '로 가장 낮아요. ' +
+            fmt(low.attempts) +
+            '회 중 재시작 ' +
+            fmt(low.restarts) +
+            '회, 미종료 ' +
+            fmt(low.unfinished) +
+            '회예요.'
+          : '한 스테이지에 시도가 5회 이상 쌓이면 클리어율을 비교해 점검할 곳을 표시해요.';
+        page = 0;
+        table();
+      }
+      function lock() {
+        key = '';
+        data = null;
+        preview = false;
+        revision++;
+        el('key').value = '';
+        el('gate').hidden = false;
+        el('report').hidden = true;
+        el('lock').hidden = true;
+        el('error').hidden = true;
+        el('source').textContent = '관리자';
+        el('source').className = 'tag';
+        for (const id of [
+          'metrics',
+          'ended-count',
+          'buffer-attempts',
+          'buffer-moves',
+          'batch-attempts',
+          'batch-presses',
+          'batch-clears',
+          'rows',
+          'distribution',
+          'line',
+          'total',
+          'insight',
+          'dates',
+          'count',
+          'tip',
+        ])
+          el(id).replaceChildren();
+        el('line').removeAttribute('aria-label');
+        el('ring').style.background = '';
+        el('key').focus();
+      }
+      async function load(period) {
+        const current = ++revision;
+        el('error').hidden = true;
+        try {
+          let report;
+          if (preview) report = sample(period);
+          else {
+            const response = await fetch('/analytics/summary?days=' + period, {
+              headers: { 'X-Analytics-Key': key },
+              cache: 'no-store',
+              signal: AbortSignal.timeout(10000),
+            });
+            if (current !== revision) return;
+            if (response.status === 403)
+              throw Error('키가 맞지 않아요. 현재 서버의 ADMIN KEY를 확인해 주세요.');
+            if (!response.ok) throw Error();
+            report = await response.json();
+          }
+          if (current !== revision) return;
+          data = report;
+          days = period;
+          render();
+        } catch (e) {
+          if (current !== revision) return;
+          lock();
+          el('error').textContent = e.message.startsWith('키가')
+            ? e.message
+            : '기록을 불러오지 못했어요. 실습 서버의 실행 상태를 확인해 주세요.';
+          el('error').hidden = false;
+        }
+      }
+      el('gate').onsubmit = (e) => {
+        e.preventDefault();
+        key = el('key').value.trim();
+        el('key').value = '';
+        preview = false;
+        load(days);
+      };
+      el('demoBtn').onclick = () => {
+        key = '';
+        el('key').value = '';
+        preview = true;
+        load(days);
+      };
+      el('refresh').onclick = () => load(days);
+      el('lock').onclick = () => {
+        if (location.search) history.replaceState(null, '', location.pathname);
+        lock();
+      };
+      el('sort').onchange = () => {
+        page = 0;
+        table();
+      };
+      el('before').onclick = () => {
+        page--;
+        table();
+      };
+      el('next').onclick = () => {
+        page++;
+        table();
+      };
+      document
+        .querySelectorAll('[data-days]')
+        .forEach((b) => (b.onclick = () => load(Number(b.dataset.days))));
+      el('csv').onclick = () => {
+        if (!data) return;
+        const tag = preview ? '예시 데이터' : '서버 기록';
+        const lines = [
+          [
+            '분류',
+            '시작일 KST',
+            '종료일 KST',
+            '스테이지',
+            '브라우저',
+            '시도',
+            '클리어',
+            '클리어율(%)',
+            '재시작',
+            '전환',
+            '미종료',
+            '평균 클리어 시간(초)',
+            '클리어 평균 힌트',
+            '보관함 사용 시도',
+            '일괄 추가 사용 시도',
+            '일괄 추가 종료 클리어',
+            '보관 횟수',
+            '일괄 추가 횟수',
+          ],
+        ];
+        data.stages.forEach((s) =>
+          lines.push([
+            tag,
+            data.start,
+            data.end,
+            s.stage,
+            s.visitors,
+            s.attempts,
+            s.clears,
+            s.clear_rate,
+            s.restarts,
+            s.switches,
+            s.unfinished,
+            s.avg_clear_s,
+            s.avg_hints,
+            s.buffer_attempts,
+            s.batch_attempts,
+            s.batch_clears,
+            s.buffer_moves,
+            s.batch_presses,
+          ]),
+        );
+        const blob = new Blob(['\uFEFF' + lines.map((row) => row.join(',')).join('\r\n')], {
+          type: 'text/csv;charset=utf-8;',
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'SortKing_v03_' + (preview ? 'SAMPLE_' : '') + data.start + '_' + data.end + '.csv';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      };
+      window.addEventListener('resize', trend);
+      window.addEventListener('pagehide', () => {
+        if (!preview) lock();
+      });
+      el('goGame').hidden = offline;
+      if (preview) load(days);
+    </script>
+  </body>
+</html>
