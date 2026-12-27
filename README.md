@@ -220,5 +220,5 @@ API 문서: https://sortking-qa.onrender.com/docs
 
 - 코드: [playtest](playtest) / 바로 해 보기: [SortKing_Playtest.html](playtest/SortKing_Playtest.html)을 내려받아 브라우저로 열기
 - 상세 결과: [TEST_RESULTS.md](playtest/TEST_RESULTS.md)
-- 이 기능은 로컬에서 확인했으며 Render에 배포된 게임에는 적용하지 않았습니다.
+- 배치 규칙과 드래그 수정은 배포된 게임(v3.3)에 적용했습니다. 플레이 기록 분석은 로컬에서만 확인했습니다.
 - 외부 이용자 대상 테스트는 아직 진행하지 않았습니다.

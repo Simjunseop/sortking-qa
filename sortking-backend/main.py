@@ -201,7 +201,7 @@ def get_me(credentials=Depends(security)):
 def game():
     return FileResponse(
         Path(__file__).resolve().parent
-        / "sortking_account.html",
+        / "sortking_game.html",
         media_type="text/html"
     )
 
