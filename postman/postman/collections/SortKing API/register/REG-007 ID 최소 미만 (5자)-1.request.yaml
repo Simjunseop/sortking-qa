@@ -1,5 +1,5 @@
 $kind: http-request
-name: REG-008 ID 최소 (4자)
+name: REG-007 ID 최소 미만 (5자)
 description: ""
 url: "{{baseUrl}}/register"
 method: POST
@@ -22,7 +22,7 @@ scripts:
       const password = pm.variables.get("bvaPassword");
 
       const isValid =
-          username.length >= 4 &&
+          username.length >= 6 &&
           username.length <= 20 &&
           password.length >= 8 &&
           password.length <= 64;
@@ -48,7 +48,7 @@ scripts:
     language: text/javascript
   - type: beforeRequest
     code: |-
-      const idLength = 4;
+      const idLength = 5;
       const pwLength = 12;
 
       const username = pm.variables.replaceIn("{{$guid}}")
@@ -61,5 +61,5 @@ scripts:
       pm.variables.set("bvaPassword", password);
     language: text/javascript
 settings: {}
-examples: .resources/REG-008 ID 최소 (4자)-1.resources/examples
-order: 8000
+examples: .resources/REG-007 ID 최소 미만 (5자)-1.resources/examples
+order: 7000

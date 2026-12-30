@@ -21,7 +21,7 @@ scripts:
       const password = pm.variables.get("bvaPassword");
 
       const isValid =
-          username.length >= 4 &&
+          username.length >= 6 &&
           username.length <= 20 &&
           password.length >= 8 &&
           password.length <= 64;

@@ -23,10 +23,10 @@ scripts:
       const normal = { username, password };
 
       const cases = [
-          ["ID 한글", "username", "테스트계정",
+          ["ID 한글", "username", "테스트계정명",
               "string_pattern_mismatch"],
 
-          ["ID 공백만 입력", "username", "    ",
+          ["ID 공백만 입력", "username", "      ",
               "string_pattern_mismatch"],
 
           ["ID 중간 공백", "username", "test user",
